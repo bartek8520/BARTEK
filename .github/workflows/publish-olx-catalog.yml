@@ -1,0 +1,55 @@
+name: Publish OLX catalog
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-olx-catalog.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-olx-catalog
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download and unpack complete catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf olx-live
+          mkdir -p olx-live
+          curl --location --fail --retry 4 --retry-all-errors \
+            'https://at.adobe.com/XUFdH8yxmyGZNWS6' \
+            --output /tmp/olx-pages-site.tar.gz
+          tar -xzf /tmp/olx-pages-site.tar.gz -C olx-live
+          test -s olx-live/index.html
+          test -s olx-live/data-0.js
+          test -s olx-live/data-8.js
+          touch olx-live/.nojekyll
+          echo "Files published:"
+          find olx-live -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+
+      - name: Commit generated website
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A olx-live
+          if git diff --cached --quiet; then
+            echo 'Catalog is already current.'
+            exit 0
+          fi
+          git commit -m 'Publish complete OLX catalog website'
+          git push origin HEAD:main
