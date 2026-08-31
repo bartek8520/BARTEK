@@ -1,0 +1,52 @@
+name: Publish curated OLX catalog v3
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-olx-curated-v3.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download curated catalog package
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 'https://at.adobe.com/XUKyhLaEhTkOeqGc' -o /tmp/olx-curated-v3.tar.gz
+          rm -rf /tmp/olx-curated-v3
+          mkdir -p /tmp/olx-curated-v3
+          tar -xzf /tmp/olx-curated-v3.tar.gz -C /tmp/olx-curated-v3
+          test -f /tmp/olx-curated-v3/index.html
+
+      - name: Publish into gh-pages branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin gh-pages || true
+          if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+            git rm -rf . || true
+          fi
+          rm -rf olx-curated-v3
+          mkdir -p olx-curated-v3
+          cp -a /tmp/olx-curated-v3/. olx-curated-v3/
+          touch .nojekyll
+          git add olx-curated-v3 .nojekyll
+          if git diff --cached --quiet; then
+            echo 'No changes to publish.'
+          else
+            git commit -m 'Publish curated OLX catalog v3'
+            git push origin gh-pages
+          fi
