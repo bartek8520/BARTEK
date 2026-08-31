@@ -23,19 +23,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download and unpack complete catalog
+      - name: Download and unpack curated OLX catalog
         shell: bash
         run: |
           set -euo pipefail
           rm -rf olx-live
           mkdir -p olx-live
           curl --location --fail --retry 4 --retry-all-errors \
-            'https://at.adobe.com/XUFdH8yxmyGZNWS6' \
-            --output /tmp/olx-pages-site.tar.gz
-          tar -xzf /tmp/olx-pages-site.tar.gz -C olx-live
+            'https://at.adobe.com/FWlOPP2x8HyBuXkE' \
+            --output /tmp/olx-editorial-site.tar.gz
+          tar -xzf /tmp/olx-editorial-site.tar.gz -C olx-live
           test -s olx-live/index.html
           test -s olx-live/data-0.js
-          test -s olx-live/data-8.js
+          test -s olx-live/data-7.js
           touch olx-live/.nojekyll
           echo "Files published:"
           find olx-live -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
@@ -51,5 +51,5 @@ jobs:
             echo 'Catalog is already current.'
             exit 0
           fi
-          git commit -m 'Publish complete OLX catalog website'
+          git commit -m 'Publish curated OLX fashion catalog website'
           git push origin HEAD:main
