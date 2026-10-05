@@ -1,454 +1,1781 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" class="nojs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SprayPilot — sterowanie opryskiwaczem | JAR-MET</title>
-<meta name="description" content="SprayPilot od JAR-MET: terminal w kabinie i sterownik JM-SprayBox na maszynie. Sekcje, dawka l/ha, mapa pola, automatyczne zamykanie sekcji i hydraulika belki z jednego ekranu.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SprayPilot – system sterowania opryskiwaczem | JAR-MET</title>
+<meta name="description" content="SprayPilot – system sterowania opryskiwaczem JAR-MET: ekran dotykowy w kabinie i sterownik JM-SprayBox na maszynie. Sterowanie sekcjami, a w wyższych wersjach dawka l/ha, mapa pola i automatyczne sekcje. Pięć wersji programu na tym samym sterowniku. Działa bez internetu.">
+<meta name="theme-color" content="#E30D17">
+<meta property="og:type" content="product">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:site_name" content="JAR-MET">
+<meta property="og:title" content="SprayPilot – system sterowania opryskiwaczem JAR-MET">
+<meta property="og:description" content="Ekran dotykowy w kabinie i sterownik JM-SprayBox na opryskiwaczu. Pięć wersji programu na tym samym sterowniku. Działa bez internetu.">
+<link rel="preload" href="assets/fonts/saira-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/saira-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="assets/favicon/jarmet-favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon/jarmet-favicon_32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/favicon/jarmet-favicon_512.png">
+<script>document.documentElement.className='js';</script>
 <style>
+/* Saira (Google Fonts, licencja OFL) – krój z księgi znaku JAR-MET, pliki lokalne */
+@font-face{font-family:Saira;font-weight:400;font-style:normal;font-display:swap;src:url(assets/fonts/saira-400.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:700;font-style:normal;font-display:swap;src:url(assets/fonts/saira-700.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:900;font-style:normal;font-display:swap;src:url(assets/fonts/saira-900.woff2) format("woff2")}
+
 :root{
-  --bg:#f5f6f1; --surface:#ffffff; --surface-2:#eef1e7; --ink:#14201a; --muted:#56635b;
-  --line:#d8ddd2; --brand:#0f5a35; --brand-ink:#ffffff; --accent:#8cc63f; --accent-ink:#14201a;
-  --hero-a:#0b3f26; --hero-b:#13693f; --yes:#0f7a45; --no:#b9c0b6; --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);
-  --radius:14px; --wrap:1160px;
-  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+  /* barwy JAR-MET wg „Podstawowej księgi znaku” v1.0 / 2026 */
+  --red:#E30D17;
+  --red-d:#C70A13;
+  --yellow:#FFDE14;
+  --black:#000;
+  --white:#fff;
+  --panel:#EDEDED;
+  --studio:#D1D1D1;
+  --card:#FAFAFA;
+  /* instrukcje obsługi SprayPilot */
+  --ink:#12161B;
+  --ink-line:#2A323C;
+  --ink-text:#AEB7C2;
+  --line:#D9DEE4;
+  --zebra:#F6F8FA;
+  --muted:#4E5660;
+  --cell:#FCE3E4;
+  --wrap:1240px;
+  --gut:24px;
+  --sub:58px;
+  --font:Saira, "Segoe UI", Roboto, Arial, sans-serif;
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0e1411; --surface:#151d18; --surface-2:#1b2620; --ink:#e7ede8; --muted:#9aa89f;
-    --line:#26332b; --brand:#2f9d5e; --brand-ink:#06120b; --accent:#9bd34d; --accent-ink:#0e1411;
-    --hero-a:#07261a; --hero-b:#0d4229; --yes:#5cc98a; --no:#3a4840; --shadow:none;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0e1411; --surface:#151d18; --surface-2:#1b2620; --ink:#e7ede8; --muted:#9aa89f;
-  --line:#26332b; --brand:#2f9d5e; --brand-ink:#06120b; --accent:#9bd34d; --accent-ink:#0e1411;
-  --hero-a:#07261a; --hero-b:#0d4229; --yes:#5cc98a; --no:#3a4840; --shadow:none;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--sub) + 14px);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--white);color:var(--ink);font-family:var(--font);font-size:19px;line-height:1.6;font-weight:400;overflow-x:clip}
+img,svg,picture{display:block;max-width:100%;height:auto}
 a{color:inherit}
-img,svg{max-width:100%;display:block}
-.wrap{width:min(var(--wrap),100% - 32px);margin-inline:auto}
-h1,h2,h3{line-height:1.15;margin:0;letter-spacing:-.015em}
-h2{font-size:clamp(26px,3.4vw,38px)}
-h3{font-size:19px}
-p{margin:0}
-.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
-.lead{color:var(--muted);font-size:18px;max-width:640px}
-section{padding:clamp(56px,8vw,96px) 0}
-.section-head{display:grid;gap:12px;margin-bottom:36px}
+p{margin:0 0 1em}
+h1,h2,h3{margin:0;font-weight:900;line-height:1.04;letter-spacing:-.005em}
+strong,b{font-weight:700}
+ul,ol{margin:0;padding:0}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.dark :focus-visible,.kontakt :focus-visible,.foot :focus-visible,.topbar :focus-visible{outline-color:var(--yellow)}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:#fff;padding:12px 16px;font-weight:700;text-decoration:none}
+.skip:focus{top:12px}
+.ico{width:1em;height:1em;flex:none;fill:currentColor}
+.nw{white-space:nowrap}
 
-/* nav */
-.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:20px;height:62px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:19px;letter-spacing:-.02em}
-.logo small{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--muted);margin-top:-2px}
-.nav-links{display:flex;gap:22px;margin-left:auto;font-size:14px;font-weight:600}
-.nav-links a{text-decoration:none;color:var(--muted)}
-.nav-links a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:10px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid transparent;cursor:pointer}
-.btn-primary{background:var(--accent);color:var(--accent-ink)}
-.btn-primary:hover{filter:brightness(1.05)}
-.btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}
-.btn-ghost:hover{background:rgba(255,255,255,.08)}
-.nav .btn{padding:9px 14px;font-size:14px}
-@media (max-width:860px){.nav-links{display:none}.nav .btn{margin-left:auto}}
+/* ================= SKORUPA SERWISU JAR-MET ================= */
+.stripe{height:6px;background:var(--red)}
+.topbar{background:var(--black);color:#C9C9C9;font-size:14px;line-height:1.3}
+.topbar__in{display:flex;justify-content:space-between;align-items:center;gap:24px;min-height:38px}
+.topbar__in > div{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.topbar__in > div > span{display:inline}
+.topbar .tb-ico{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.topbar a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:32px}
+@media (hover:hover){.topbar a:hover{color:var(--yellow)}}
+.topbar b{color:#fff;font-weight:700}
+.topbar .ico{width:15px;height:15px;color:var(--yellow)}
 
-/* hero */
-.hero{background:radial-gradient(900px 500px at 85% 10%,rgba(140,198,63,.22),transparent 60%),linear-gradient(140deg,var(--hero-a),var(--hero-b));color:#fff;padding:clamp(56px,9vw,110px) 0 clamp(48px,7vw,80px)}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
-.hero .eyebrow{color:var(--accent)}
-.hero h1{font-size:clamp(36px,4.6vw,56px);margin:14px 0 18px}
-.hero p{color:rgba(255,255,255,.82);font-size:19px;max-width:560px}
-.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:48px;background:rgba(255,255,255,.18);border-radius:12px;overflow:hidden}
-.fact{background:rgba(7,38,26,.55);padding:16px 18px}
-.fact b{display:block;font-size:24px;letter-spacing:-.02em}
-.fact span{font-size:13px;color:rgba(255,255,255,.75)}
-.hero-art{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:22px}
-@media (max-width:920px){.hero .wrap{grid-template-columns:1fr}.facts{grid-template-columns:repeat(2,1fr)}}
+.hdr{background:#fff;border-bottom:1px solid var(--line);position:relative;z-index:40}
+.hdr__in{display:flex;align-items:center;gap:20px;min-height:80px}
+.hdr__logo{flex:none}
+.hdr__logo img{width:168px}
+.mainnav{margin-left:auto}
+.mainnav ul{list-style:none;display:flex}
+.mainnav a{display:block;padding:12px 10px;font-weight:700;font-size:14.5px;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+@media (hover:hover){.mainnav a:hover{color:var(--red)}}
+.mainnav a.is-on{box-shadow:inset 0 -3px 0 var(--red)}
+.hdr__tel{display:flex;flex-direction:column;align-items:flex-end;text-decoration:none;line-height:1.1;padding:4px 0 4px 18px;border-left:1px solid var(--line)}
+.hdr__tel-l{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.hdr__tel-n{font-size:25px;font-weight:900;color:var(--red);white-space:nowrap}
+@media (hover:hover){.hdr__tel:hover .hdr__tel-n{text-decoration:underline}}
+.hdr__tel .ico{display:none}
+.mnav{display:none;position:relative}
+.mnav summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:900;text-transform:uppercase;font-size:14px;letter-spacing:.08em;min-height:46px;padding:0 14px;border:2px solid var(--ink)}
+.mnav summary::-webkit-details-marker{display:none}
+.mnav summary .ico{width:18px;height:18px}
+.mnav[open] summary{background:var(--ink);color:#fff}
+.mnav ul{list-style:none;position:absolute;right:0;top:calc(100% + 10px);background:#fff;border:1px solid var(--line);border-top:4px solid var(--red);min-width:250px;padding:6px 0;z-index:60}
+.mnav li a{display:block;padding:12px 18px;text-decoration:none;font-weight:700;text-transform:uppercase;font-size:15px;letter-spacing:.05em}
+@media (hover:hover){.mnav li a:hover{background:var(--panel)}}
+.mnav li.sep{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
 
-/* system */
-.system{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
-.card .num{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--surface-2);color:var(--brand);font-weight:800;margin-bottom:14px}
-.card h3{margin-bottom:8px}
-.card p{color:var(--muted);font-size:15px}
-.card ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
-@media (max-width:860px){.system{grid-template-columns:1fr}}
+/* ---------- przyciski ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:14px 26px;font:900 17px/1.15 var(--font);letter-spacing:.04em;text-transform:uppercase;text-decoration:none;border:2px solid transparent;border-radius:2px;cursor:pointer;text-align:center}
+.btn--red{background:var(--red);color:#fff;border-color:var(--red)}
+@media (hover:hover){.btn--red:hover{background:var(--red-d);border-color:var(--red-d)}}
+.btn--line{background:transparent;color:var(--ink);border-color:var(--ink)}
+@media (hover:hover){.btn--line:hover{background:var(--ink);color:#fff}}
+.btn--white{background:#fff;color:var(--ink);border-color:#fff}
+@media (hover:hover){.btn--white:hover{background:var(--ink);border-color:var(--ink);color:#fff}}
+.btn--sm{min-height:48px;padding:10px 16px;font-size:14px;letter-spacing:.06em}
+.btn .ico{width:20px;height:20px}
+.btn--sm .ico{width:17px;height:17px}
 
-/* versions */
-.alt{background:var(--surface);border-block:1px solid var(--line)}
-.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px}
-.step{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg);position:relative}
-.step b{font-size:20px;letter-spacing:.02em}
-.step .tag{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin:2px 0 8px}
-.step p{font-size:14px;color:var(--muted)}
-.step.hl{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
-.step.hl::after{content:"Najczęściej wybierana";position:absolute;top:-11px;left:14px;background:var(--brand);color:var(--brand-ink);font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
-@media (max-width:980px){.ladder{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:520px){.ladder{grid-template-columns:1fr}}
-.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}
-table.cmp{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}
-.cmp th,.cmp td{padding:13px 14px;border-bottom:1px solid var(--line);text-align:center}
-.cmp th:first-child,.cmp td:first-child{text-align:left;width:44%}
-.cmp thead th{font-size:13px;letter-spacing:.06em;position:sticky;top:0;background:var(--surface-2)}
-.cmp tbody tr:last-child td{border-bottom:0}
-.cmp .group td{background:var(--surface-2);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left}
-.y{color:var(--yes);font-weight:800}
-.n{color:var(--no)}
-.note{margin-top:16px;font-size:14px;color:var(--muted)}
-.callout{display:flex;gap:14px;align-items:flex-start;margin-top:22px;padding:18px 20px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
-.callout svg{flex:none;color:var(--brand)}
+/* ---------- plakietki wersji (jak „C O R E” na okładkach instrukcji) ---------- */
+.badge{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 8px 0 13px;border:2px solid var(--red);color:var(--ink);font:900 14px/1 var(--font);letter-spacing:.3em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+@media (hover:hover){a.badge:hover{background:var(--red);color:#fff}}
 
-/* features */
-.features{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
-.feature{display:grid;grid-template-columns:44px 1fr;gap:16px;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-.feature .ico{width:44px;height:44px;border-radius:11px;background:var(--surface-2);display:grid;place-items:center;color:var(--brand)}
-.feature h3{margin-bottom:6px}
-.feature p{color:var(--muted);font-size:15px}
-.feature .from{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--brand);letter-spacing:.06em}
-@media (max-width:860px){.features{grid-template-columns:1fr}}
+/* ---------- etykiety „od wersji” ---------- */
+.tag{display:inline-block;font:900 12.5px/1 var(--font);letter-spacing:.09em;text-transform:uppercase;padding:7px 9px 6px;border:2px solid var(--ink);white-space:nowrap;vertical-align:middle}
+.tag--all{border-color:#B9BFC6;color:#3C434B;background:#fff}
+.tag--up{background:var(--ink);color:#fff}
+.dark .tag--all{background:transparent;color:#D6DAE0;border-color:#59636F}
+.dark .tag--up{background:#fff;color:var(--ink);border-color:#fff}
 
-/* kits */
-.kits{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.kit{display:flex;flex-direction:column;gap:12px}
-.kit ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:15px}
-.kit li{display:flex;gap:10px;color:var(--muted)}
-.kit li::before{content:"";flex:none;width:7px;height:7px;margin-top:9px;border-radius:2px;background:var(--accent)}
-.kit .for{font-size:14px;color:var(--ink);font-weight:600;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
-@media (max-width:920px){.kits{grid-template-columns:1fr}}
+/* ---------- nagłówki sekcji: numer w czerwonym kwadracie + tytuł zdaniem, czarny / czerwony ---------- */
+.lbl{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:var(--ink);margin:0 0 16px;letter-spacing:.01em}
+.lbl .no{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;background:var(--red);color:#fff;font-weight:900;font-size:16px;letter-spacing:.02em;flex:none}
+.dark .lbl,.kontakt .lbl{color:#fff}
+.kontakt .lbl .no{background:#fff;color:var(--red)}
+.h2{font-size:clamp(34px,4.2vw,54px)}
+.h2 .r{color:var(--red);display:block}
+.h2 .k{display:block}
+.intro{font-size:21px;line-height:1.55;max-width:780px;margin-top:22px;color:var(--ink)}
+.sec{padding:88px 0}
+.sec--panel{background:var(--panel)}
 
-/* specs */
-.specs{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
-.specs dl{margin:0}
-.spec{display:grid;grid-template-columns:170px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
-.spec dt{color:var(--muted)}
-.spec dd{margin:0}
-@media (max-width:860px){.specs{grid-template-columns:1fr}.spec{grid-template-columns:1fr;gap:2px}}
+/* ================= HERO (okładka księgi znaku) ================= */
+.hero{background:var(--studio);position:relative;overflow:hidden}
+.hero__grid{display:grid;grid-template-columns:minmax(var(--gut),1fr) minmax(0,600px) minmax(0,592px) minmax(var(--gut),1fr)}
+.hero__txt{grid-column:2;padding:22px 0 40px;position:relative;z-index:2}
+.crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:4px 0;font-size:14.5px;color:#262B31;margin:0 0 16px}
+.crumbs li+li::before{content:"›";margin:0 9px;color:var(--red);font-weight:900}
+.crumbs a{text-decoration:none;font-weight:700}
+@media (hover:hover){.crumbs a:hover{text-decoration:underline}}
+.hero__sp{width:240px;margin:0 0 14px}
+.hero h1{font-size:clamp(38px,3.8vw,52px);line-height:1.0}
+.hero h1 > span{display:block}
+.hero h1 .r{color:var(--red-d)}
+.hero h1 .kick{font-size:15px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;line-height:1.3;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.hero h1 .kick::before{content:"";width:28px;height:4px;background:var(--red);flex:none}
+.lead{font-size:20px;line-height:1.55;margin:18px 0 24px;max-width:590px;color:#1B2026}
+.lead b{font-weight:900}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .cta .btn{padding:14px 18px;font-size:16px}
+.vers{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:20px 0 0}
+.vers__l{font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#262B31;margin-right:4px}
+.vers .badge{min-height:34px;font-size:12.5px;letter-spacing:.24em;padding:0 6px 0 10px}
+.vers__n{flex-basis:100%;font-size:15px;line-height:1.4;color:#262B31;margin-top:4px}
+.hero__img{grid-column:3/5;position:relative;margin-left:-40px}
+.hero__img .ph{position:absolute;inset:0}
+.hero__img .ph img{width:100%;height:100%;object-fit:cover;object-position:100% 92%;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 90px),linear-gradient(to top,transparent 0,#000 110px);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 90px),linear-gradient(to top,transparent 0,#000 110px);mask-composite:intersect}
+.inset{position:absolute;left:auto;right:max(var(--gut),calc((100vw - var(--wrap))/2 + var(--gut)));bottom:22px;width:min(310px,44%);margin:0;background:var(--ink);padding:6px 6px 0;z-index:3;border-top:4px solid var(--red)}
+.inset img{width:100%}
+.inset figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;color:#D6DAE0;font-size:13px;line-height:1.3;padding:8px 2px 9px}
+.inset figcaption b{color:#fff;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.facts{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #A9A9A9}
+.facts li{padding:22px 24px 24px 0;border-right:1px solid #A9A9A9}
+.facts li+li{padding-left:24px}
+.facts li:last-child{border-right:0}
+.facts b{display:block;font-size:28px;font-weight:900;line-height:1.05;margin-bottom:6px}
+.facts span{font-size:16.5px;line-height:1.4;display:block;color:#262C33}
+.hero__facts{position:relative;z-index:2}
 
-/* contact */
-.contact{background:linear-gradient(140deg,var(--hero-a),var(--hero-b));color:#fff;border-radius:22px;padding:clamp(28px,5vw,56px);display:grid;grid-template-columns:1.2fr 1fr;gap:36px;align-items:center}
-.contact p{color:rgba(255,255,255,.8)}
-.contact .eyebrow{color:var(--accent)}
-.contact h2{margin:10px 0 14px}
-.contact-list{display:grid;gap:10px;font-size:16px}
-.contact-list a{text-decoration:none;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-.contact-list a:hover{background:rgba(255,255,255,.14)}
-.contact-list small{display:block;color:rgba(255,255,255,.65);font-size:12px}
-@media (max-width:860px){.contact{grid-template-columns:1fr}}
-footer{padding:36px 0 48px;color:var(--muted);font-size:14px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
-.theme-btn{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+/* ================= PASEK SEKCJI (przyklejony) ================= */
+.subnav{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line)}
+.subnav__in{display:flex;align-items:center;gap:14px;height:var(--sub)}
+.subnav__sp{flex:none;display:flex;align-items:center}
+.subnav__sp img{width:46px}
+.subnav ul{list-style:none;display:flex;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;height:100%}
+.subnav ul::-webkit-scrollbar{display:none}
+.subnav li{flex:none}
+.subnav li a{display:flex;align-items:center;height:100%;white-space:nowrap;padding:3px 8px 0;font-weight:700;font-size:15px;text-decoration:none;color:#3C434B;border-bottom:3px solid transparent}
+@media (hover:hover){.subnav li a:hover{color:var(--red)}}
+.subnav li a.on{color:var(--ink);border-bottom-color:var(--red)}
+.subnav__tel{flex:none;display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:21px;color:var(--red);text-decoration:none;white-space:nowrap;padding-left:16px;border-left:1px solid var(--line);height:36px}
+.subnav__tel .ico{width:18px;height:18px}
+@media (hover:hover){.subnav__tel:hover span{text-decoration:underline}}
+
+/* ================= 01 BUDOWA ================= */
+.scheme{margin:44px 0 0}
+.scheme__img{position:relative;border-top:4px solid var(--red);background:var(--panel)}
+.scheme__img img{width:100%}
+.scheme__wire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.scheme__wire path{fill:none;stroke:var(--yellow);stroke-width:4px;stroke-dasharray:12 8;vector-effect:non-scaling-stroke}
+.scheme__wire path.u{stroke:var(--ink);stroke-width:8px;stroke-dasharray:none}
+.bm{position:absolute;display:flex;align-items:center;transform:translate(-21px,-50%)}
+.bm b{display:flex;align-items:center;justify-content:center;width:42px;height:42px;background:var(--ink);color:#fff;font-weight:900;font-size:21px;border:2px solid #fff;flex:none}
+.bm > span{background:var(--ink);color:#fff;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:7px 11px 6px;white-space:nowrap;border-top:3px solid var(--red)}
+.scheme figcaption{font-size:15px;line-height:1.45;color:var(--muted);margin-top:10px}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:28px;border:1px solid var(--line)}
+.part{padding:30px 30px 32px;border-right:1px solid var(--line)}
+.part:last-child{border-right:0}
+.pnum{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;background:var(--ink);color:#fff;font-weight:900;font-size:22px;line-height:1}
+.part h3{font-size:27px;margin:20px 0 6px}
+.where{font-size:14.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.part .where{margin-bottom:14px}
+.part p{font-size:18px;line-height:1.55;margin:0}
+.wire{display:flex;align-items:center;gap:14px;margin:0;padding:16px 30px;border:1px solid var(--line);border-top:0;font-size:17.5px;background:var(--card)}
+.gnss{margin-top:28px;display:grid;grid-template-columns:200px 1fr 1fr;border:1px solid var(--line);background:#fff}
+.gnss h3{background:var(--ink);color:#fff;font-size:20px;text-transform:uppercase;letter-spacing:.02em;padding:22px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.15}
+.gnss div{padding:18px 22px;font-size:16.5px;line-height:1.5;border-left:1px solid var(--line)}
+.gnss div b{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-bottom:6px;font-weight:900}
+
+/* ---------- ramki uwag (jak w instrukcjach) ---------- */
+.note{border-left:6px solid;padding:20px 24px;font-size:18px;line-height:1.55;background:var(--panel)}
+.sec--panel .note{background:#fff}
+.note p:last-child{margin-bottom:0}
+.note b{font-weight:900}
+.note--ok{border-color:var(--black)}
+.note--warn{border-color:var(--red)}
+.note--info{border-color:var(--yellow)}
+
+/* ================= 02 TWOJA PRACA ================= */
+.legend{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:26px 0 0;font-size:16.5px}
+.legend span{display:inline-flex;align-items:center;gap:10px}
+.dash{display:inline-block;width:22px;height:3px;background:#9AA2AB;flex:none}
+.band figcaption{position:absolute;right:0;bottom:0;background:var(--ink);color:#fff;font-size:14px;padding:10px 18px;max-width:100%}
+.band figcaption b{font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.day{margin-top:24px;border-top:3px solid var(--ink);background:#fff;padding:0 36px}
+.step{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;padding:34px 0 36px;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step__hd{position:sticky;top:calc(var(--sub) + 28px);align-self:start}
+.snum{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;background:var(--red);color:#fff;font-weight:900;font-size:26px;line-height:1}
+.step__hd h3{font-size:32px;margin:16px 0 6px}
+.gain{margin:20px 0 0;padding:14px 16px;background:var(--panel);font-weight:700;font-size:17px;line-height:1.45;display:flex;gap:12px}
+.gain::before{content:"";flex:none;width:10px;height:10px;background:var(--red);margin-top:7px}
+.gain .gv{font-weight:900}
+.lines{list-style:none}
+.lines li{display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;align-items:start;padding:12px 0;border-top:1px solid var(--line);font-size:18.5px;line-height:1.55}
+.lines li:first-child{border-top:0;padding-top:4px}
+.lines .tag{margin-top:3px;justify-self:start}
+.lines li.all .dash{margin-top:13px}
+.tgl{display:none}
+.versus{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-bottom:10px}
+.versus > div{padding:22px 24px}
+.versus > div + div{border-left:1px solid var(--line);background:var(--card)}
+.versus .tag{margin-bottom:12px}
+.versus p{font-size:18.5px;margin:0}
+.shot{margin:18px 0 0}
+.shot img{border:1px solid var(--ink-line);background:#0A0B0D;width:100%}
+.shot figcaption{font-size:15px;color:var(--muted);margin-top:10px;line-height:1.45}
+
+/* znak wodny – sygnet JAR-MET jak w księdze */
+.wm-host{position:relative;overflow:hidden}
+.wm{position:absolute;top:-120px;right:-110px;width:min(560px,62vw);height:auto;aspect-ratio:79.744/80.935;color:#E3E3E3;pointer-events:none;z-index:0}
+.wm-host > .wrap{position:relative;z-index:1}
+
+/* ================= 03 DOBÓR WERSJI ================= */
+.quiz{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px;margin-top:44px;align-items:start}
+.qs{display:grid;gap:12px}
+.q{border:1px solid var(--line);border-left:6px solid var(--line);margin:0;padding:20px 24px;background:var(--card);display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center}
+.q.is-yes{border-left-color:var(--red)}
+.q legend{float:left;width:100%;padding:0;font-size:20px;font-weight:700;line-height:1.38;grid-column:1}
+.q legend .qn{color:var(--red);font-weight:900;margin-right:8px}
+.q .opts{grid-column:2;grid-row:1/3;display:flex;gap:8px}
+.q .hint{grid-column:1;font-size:16px;color:var(--muted);line-height:1.4;margin:0}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.opt span{display:flex;align-items:center;justify-content:center;width:86px;height:54px;border:2px solid var(--ink);font-weight:900;font-size:17px;letter-spacing:.05em;text-transform:uppercase;background:#fff;color:var(--ink)}
+.opt input:checked + span{background:var(--ink);color:#fff}
+.opt input[value="tak"]:checked + span{background:var(--red);border-color:var(--red)}
+.opt input:focus-visible + span{outline:3px solid var(--ink);outline-offset:3px}
+@media (hover:hover){.opt:hover span{background:var(--panel)}}
+@media (hover:hover){.opt:hover input:checked + span{background:var(--ink)}}
+@media (hover:hover){.opt:hover input[value="tak"]:checked + span{background:var(--red)}}
+.res{position:sticky;top:calc(var(--sub) + 20px);background:#fff;border:1px solid var(--line);border-top:8px solid var(--red);padding:28px 30px 30px}
+.res__l{display:block;font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.res__name{font-size:72px;font-weight:900;line-height:.95;letter-spacing:.04em;color:var(--ink)}
+.res__name.is-empty{color:var(--muted);font-size:32px;letter-spacing:0;line-height:1.1}
+.res__sub{font-size:18px;font-weight:700;margin:10px 0 16px;color:var(--red)}
+.res__name.is-empty + .res__sub{color:var(--muted)}
+.res__txt{font-size:18px;line-height:1.55}
+.res h3{font-size:14.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin:20px 0 8px;color:var(--ink)}
+.res ul{list-style:none;font-size:17px;line-height:1.45}
+.res li{position:relative;padding-left:20px;margin:6px 0}
+.res li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;background:var(--red)}
+.res .muted{color:var(--muted);font-size:16px;line-height:1.5;margin-top:14px}
+.res .btn{width:100%;margin-top:20px}
+.res__count{font-size:15px;color:var(--muted);margin-top:14px;display:flex;justify-content:space-between;gap:12px}
+.res-mini{display:none}
+.linkbtn{background:none;border:0;padding:0;font:700 15px var(--font);color:var(--ink);text-decoration:underline;cursor:pointer;min-height:32px}
+
+/* ================= 04 WERSJE – schodki ================= */
+.lead-quote{font-size:clamp(23px,2.4vw,32px);font-weight:900;line-height:1.2;margin:36px 0 0;border-left:6px solid var(--red);padding:4px 0 4px 22px;max-width:900px}
+.lead-quote p{margin:0}
+.lead-quote .lead-quote__sub{font-size:18px;font-weight:400;line-height:1.5;margin-top:12px;max-width:760px}
+.stairs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:52px;list-style:none}
+.st{--i:0;margin-top:calc((4 - var(--i)) * 34px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);position:relative;scroll-margin-top:calc(var(--sub) + 60px)}
+.st__top{background:var(--ink);color:#fff;padding:18px 16px;min-height:calc(178px + var(--i) * 34px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start}
+.st__name{display:inline-block;border:2px solid var(--red);font-size:20px;font-weight:900;letter-spacing:.28em;line-height:1;padding:9px 5px 9px 12px}
+.st__tabs{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#AEB7C2;margin-top:12px}
+.st__sub{font-size:15.5px;line-height:1.35;margin-top:6px;color:#E3E7EC;font-weight:700}
+.st__body{padding:18px 16px 20px;font-size:16.5px;line-height:1.5;flex:1;display:flex;flex-direction:column}
+.st__side{flex:1;display:flex;flex-direction:column}
+.st__body p{margin:0 0 12px}
+.st__body .plus{font-weight:900}
+.st__no{color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:auto!important;margin-bottom:0!important}
+.st__no b{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin-bottom:2px}
+.st__need{font-size:15.5px;background:var(--panel);padding:10px 12px;margin:0 0 12px!important}
+.st__need b{display:block;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase}
+.st.is-pick{outline:4px solid var(--red);outline-offset:-1px}
+.st.is-pick .st__top{background:var(--red)}
+.st.is-pick .st__name{border-color:#fff}
+.st.is-pick .st__tabs,.st.is-pick .st__sub{color:#fff}
+.st__pick{display:none;position:absolute;top:-30px;left:0;font-size:13px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
+.st.is-pick .st__pick{display:block}
+.under{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+
+/* pełne zestawienie (rozwijane) */
+.cmp{margin-top:36px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--ink)}
+.cmp summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 24px;font-size:21px;font-weight:900;line-height:1.3}
+.cmp summary::-webkit-details-marker{display:none}
+.cmp summary small{display:block;font-size:15.5px;font-weight:400;color:var(--muted);margin-top:2px}
+.cmp summary::after{content:"";flex:none;width:34px;height:34px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 5h2v14h-2zM5 11h14v2H5z' fill='%2312161B'/%3E%3C/svg%3E") center/20px no-repeat}
+.cmp[open] summary::after{background-color:var(--red);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 11h14v2H5z' fill='%23fff'/%3E%3C/svg%3E")}
+@media (hover:hover){.cmp summary:hover{color:var(--red)}}
+.cmp__body{padding:0 24px 26px}
+.cmp__body > p{font-size:16.5px;color:var(--muted);margin-bottom:14px}
+.tscroll{overflow-x:auto}
+.matrix{width:100%;border-collapse:collapse;font-size:16px;line-height:1.4}
+.matrix thead th{background:var(--ink);color:#fff;font:900 12.5px/1.2 var(--font);letter-spacing:.14em;text-transform:uppercase;padding:13px 12px;text-align:left}
+.matrix thead th.v{text-align:center;width:9%}
+.matrix tbody th{font-weight:400;text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);background:#fff}
+.matrix td{border-bottom:1px solid var(--line);text-align:center;padding:0 4px;border-left:1px solid var(--line);background:#fff}
+.matrix td.y{background:var(--cell)}
+.matrix td.y i{display:inline-block;width:13px;height:13px;background:var(--red);vertical-align:middle}
+.matrix td.y.first i{width:auto;height:auto;font:900 12.5px/1 var(--font);font-style:normal;letter-spacing:.05em;color:#fff;padding:5px 4px 4px 5px}
+.matrix tr.grp th{background:var(--panel);font:900 12.5px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;padding:12px;color:var(--ink)}
+.matrix tr.tabs-row th,.matrix tr.tabs-row td{font-weight:900;background:var(--card)}
+.matrix td.n{color:#9AA2AB}
+
+/* ================= 05 EKRAN (okładka instrukcji) ================= */
+.dark{background:var(--ink);color:#fff;position:relative}
+.dark::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--red)}
+.dark .h2 .k{color:#fff}
+.dark .h2 .r{color:var(--red)}
+.dark .intro{color:#D6DAE0}
+.dark__logo{width:250px;margin-bottom:38px}
+.screen{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:44px;margin-top:44px;align-items:start}
+.screen > *{min-width:0}
+.screen__fig{margin:0}
+.screen__img{display:block;position:relative;border:1px solid var(--ink-line);color:inherit}
+@media (hover:hover){a.screen__img:hover{border-color:#fff}}
+.swipe{display:none}
+.src-note{font-size:15px;color:#AEB7C2;margin:10px 0 0}
+.screen__img img{width:100%}
+.mk{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:2px;background:var(--yellow);color:var(--ink);font-weight:900;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;border:3px solid var(--ink)}
+.screen__fig figcaption{font-size:15.5px;color:#C3CAD3;margin-top:12px;line-height:1.5}
+.screen__fig figcaption b{color:#fff}
+.keys{list-style:none}
+.keys li{display:grid;grid-template-columns:34px 1fr;gap:16px;padding:13px 0;border-top:1px solid var(--ink-line);font-size:17.5px;line-height:1.5;color:#D6DAE0}
+.keys li:first-child{border-top:0;padding-top:0}
+.keys li b{color:#fff;font-weight:900}
+.keys .dot{width:34px;height:34px;border-radius:2px;background:var(--yellow);color:var(--ink);font-weight:900;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:60px}
+.thumb{margin:0}
+.thumb a{display:block;border:1px solid var(--ink-line)}
+@media (hover:hover){.thumb a:hover{border-color:#fff}}
+.thumb figcaption{margin-top:14px;font-size:17px;line-height:1.5;color:#D6DAE0}
+.thumb figcaption b{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.thumb figcaption q{color:#fff;quotes:"„" "”"}
+.tabs{margin-top:60px;border-top:1px solid var(--ink-line);padding-top:40px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px}
+.tabs h3{font-size:28px;margin-bottom:16px}
+.tabs blockquote{margin:0;padding-left:18px;border-left:4px solid var(--red);color:#fff;font-size:18px;line-height:1.55}
+.tabs .more{font-size:16.5px;color:#C3CAD3;margin-top:16px}
+.tabrows{display:grid;gap:10px;align-content:start}
+.tabrow{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center}
+.tabrow > b{font:900 14px/1 var(--font);letter-spacing:.14em;color:#fff}
+.tabrow > span{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:700 12.5px/1 var(--font);letter-spacing:.05em;text-transform:uppercase;padding:9px 10px;font-style:normal;background:#1B2128;border:1px solid var(--ink-line);color:#D6DAE0;border-radius:2px}
+.pill.new{border-color:var(--red);color:#fff;background:#2A1519}
+.tabdesc{list-style:none;margin-top:22px;border-top:1px solid var(--ink-line)}
+.tabdesc li{padding:12px 0;border-bottom:1px solid var(--ink-line);font-size:16.5px;line-height:1.5;color:#D6DAE0}
+.tabdesc b{color:#fff;letter-spacing:.06em;text-transform:uppercase;font-size:14.5px;margin-right:8px}
+
+/* ================= 06 BEZPIECZEŃSTWO ================= */
+.safe{display:grid;grid-template-columns:repeat(4,1fr);margin-top:44px;border-top:3px solid var(--ink)}
+.safe > div{padding:26px 24px 28px 0;border-bottom:1px solid var(--line)}
+.safe > div:not(:nth-child(4n+1)){padding-left:24px;border-left:1px solid var(--line)}
+.safe h3{font-size:23px;line-height:1.15;margin:0 0 10px}
+.safe h3 .tag{display:table;margin:8px 0 2px;font-size:12.5px;padding:5px 7px 4px}
+.safe p{font-size:17.5px;line-height:1.55;margin:0}
+#bezpieczenstwo .intro{margin-top:16px}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:36px}
+
+/* ================= 07 MASZYNY ================= */
+.band{position:relative;margin:0;background:var(--panel)}
+.band img{width:100%;height:clamp(240px,40vw,560px);object-fit:cover;object-position:50% 70%}
+
+/* układ dzielony – lewy szary panel jak strony księgi znaku */
+.split{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);border-top:1px solid var(--line)}
+.split__side{background:var(--panel);padding:92px 44px 64px max(var(--gut),calc((100vw - var(--wrap))/2 + var(--gut)));position:relative;overflow:clip}
+.split__side > .side-in{position:sticky;top:calc(var(--sub) + 36px)}
+.split__main{padding:92px max(var(--gut),calc((100vw - var(--wrap))/2 + var(--gut))) 92px 56px;min-width:0}
+.split__side .h2{font-size:clamp(32px,3.1vw,44px)}
+.split__side p{font-size:17.5px;line-height:1.55;margin-top:20px}
+.split--book .split__side .h2 .k{color:var(--ink)}
+.jm{list-style:none;display:grid;grid-template-columns:1fr 1fr;margin-top:26px;border-top:4px solid var(--red);background:#fff}
+.jm li{padding:16px 14px 18px;border-bottom:1px solid var(--line)}
+.jm li:nth-child(odd){border-right:1px solid var(--line)}
+.jm b{display:block;font-weight:900;font-size:25px;line-height:1.05;white-space:nowrap}
+.jm span{display:block;font-size:14.5px;line-height:1.4;color:var(--muted);margin-top:5px}
+.lthumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 28px}
+.lthumbs figure{margin:0}
+.lthumbs img{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--panel)}
+.lthumbs figcaption{font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-top:8px;line-height:1.3}
+.mhead{font-size:15px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin:0 0 14px}
+.lines-t{width:100%;border-collapse:collapse;font-size:17px;line-height:1.45}
+.lines-t caption{text-align:left;font-size:15px;color:var(--muted);padding-bottom:12px}
+.lines-t thead th{background:var(--ink);color:#fff;font:900 12.5px/1.2 var(--font);letter-spacing:.14em;text-transform:uppercase;padding:13px 14px;text-align:left}
+.lines-t td,.lines-t tbody th{padding:13px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.lines-t tbody th{font-weight:700;width:50%}
+.lines-t tbody th a{color:var(--ink);text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
+@media (hover:hover){.lines-t tbody th a:hover{color:var(--red)}}
+.lines-t td{white-space:nowrap}
+.lines-t td.wr{white-space:normal}
+.lines-t tr.grp th{background:var(--panel);font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;padding:11px 14px;color:var(--ink)}
+.lines-t tr.grp th span{font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);font-size:14.5px;margin-left:6px}
+.mlist{list-style:none;border-top:3px solid var(--ink);margin-top:36px}
+.mlist li{padding:16px 0;border-bottom:1px solid var(--line);font-size:17.5px;line-height:1.5}
+.mlist li b{display:block;font-size:19px;font-weight:900;margin-bottom:2px}
+
+/* tabela danych technicznych */
+.tech{width:100%;border-collapse:collapse;font-size:18px;line-height:1.5}
+.tech caption{text-align:left;font-size:15px;color:var(--muted);padding-bottom:14px}
+.tech th,.tech td{text-align:left;vertical-align:top;padding:13px 18px;border-bottom:1px solid var(--line)}
+.tech thead th{background:var(--ink);color:#fff;font-size:13.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:900}
+.tech tbody th{font-weight:900;width:34%}
+.tech tbody tr:nth-child(even){background:var(--zebra)}
+
+/* ================= 09 INSTRUKCJE ================= */
+.docs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:56px;align-items:start}
+.docs > *{min-width:0}
+.docs .h2{margin-bottom:24px}
+.docs p{font-size:18.5px}
+.doc-links{list-style:none;margin-top:26px;border-top:1px solid var(--line)}
+.doc-links li{border-bottom:1px solid var(--line)}
+.doc-links a{display:flex;align-items:center;gap:12px;padding:15px 0;text-decoration:none;font-weight:700;font-size:17.5px}
+@media (hover:hover){.doc-links a:hover{color:var(--red)}}
+.doc-links .ico{width:22px;height:22px;color:var(--red)}
+.doc-links .fmt{margin-left:auto;font-size:12.5px;font-weight:900;letter-spacing:.1em;color:var(--muted)}
+.covers{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cover{background:var(--ink);color:#fff;min-height:250px;border-top:7px solid var(--red);padding:18px 14px 12px;display:flex;flex-direction:column;min-width:0;cursor:default}
+.covers__note{font-size:15px!important;line-height:1.45;color:var(--muted);margin:10px 0 0}
+.cover img{width:92%;margin-bottom:10px}
+.cover .ln{width:36px;height:2px;background:var(--red);margin-bottom:14px}
+.cover .vb{align-self:flex-start;border:2px solid var(--red);color:#fff;font-weight:900;font-size:13px;letter-spacing:.32em;padding:5px 3px 4px 9px;margin-bottom:14px}
+.cover .ti{font-weight:900;font-size:14px;line-height:1.15;text-transform:uppercase;margin-bottom:6px}
+.cover .su{font-size:12.5px;line-height:1.35;color:#C3CAD3;overflow-wrap:anywhere}
+.cover .ft{margin-top:auto;border-top:1px solid var(--ink-line);padding-top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:12.5px;color:#9AA4B0}
+.cover .ft b{color:#fff;font-weight:900}
+
+/* FAQ */
+.faq details{border-bottom:1px solid var(--line)}
+.faq details:first-child{border-top:3px solid var(--ink)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0;font-size:21px;font-weight:900;line-height:1.3}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:34px;height:34px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 5h2v14h-2zM5 11h14v2H5z' fill='%2312161B'/%3E%3C/svg%3E") center/20px no-repeat}
+.faq details[open] summary::after{background-color:var(--red);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 11h14v2H5z' fill='%23fff'/%3E%3C/svg%3E")}
+@media (hover:hover){.faq summary:hover{color:var(--red)}}
+.faq .a{padding:0 60px 24px 0;font-size:18.5px;line-height:1.6}
+.faq .a p:last-child{margin-bottom:0}
+.phonebox{margin-top:28px;border-top:3px solid var(--ink);padding-top:16px}
+.phonebox a{font-size:30px;font-weight:900;color:var(--ink);text-decoration:none;display:block;line-height:1.15}
+@media (hover:hover){.phonebox a:hover{color:var(--red)}}
+.phonebox span{font-size:16px;color:var(--muted)}
+
+/* ================= 11 KONTAKT (czerwona płaszczyzna, logo białe) ================= */
+.kontakt{background:var(--red);color:#fff;padding:92px 0 100px;position:relative;overflow:hidden}
+.kontakt__wm{position:absolute;right:-60px;top:40px;width:min(520px,55vw);color:transparent;pointer-events:none}
+.kontakt__wm use{fill:none;stroke:rgba(255,255,255,.32);stroke-width:.35}
+.kontakt > .wrap{position:relative;z-index:1}
+.kontakt__logo{width:220px;margin-bottom:42px}
+.kontakt .h2 .k{color:#fff}
+.kontakt .h2 .r{color:var(--black)}
+.kontakt__txt{font-size:20px;line-height:1.55;max-width:760px;margin-top:20px}
+.kgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;margin-top:44px;align-items:start}
+.bigtel{display:inline-block;font-size:clamp(44px,5.8vw,78px);font-weight:900;line-height:1;color:#fff;text-decoration:none;white-space:nowrap}
+@media (hover:hover){.bigtel:hover{text-decoration:underline;text-decoration-thickness:4px}}
+.ext{list-style:none;margin:22px 0 0;font-size:19px;line-height:1.5}
+.ext li{display:grid;grid-template-columns:96px 1fr;padding:10px 0;border-top:1px solid rgba(255,255,255,.45)}
+.ext li:last-child{border-bottom:1px solid rgba(255,255,255,.45)}
+.ext b{font-weight:900}
+.addr{margin-top:26px;font-size:19px;line-height:1.6;font-style:normal}
+.addr a{font-weight:700}
+.kontakt .cta{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px}
+.prep{background:#fff;color:var(--ink);padding:30px 30px 26px}
+.prep h3{font-size:26px;margin-bottom:6px}
+.prep > p{font-size:17px;color:var(--muted);margin-bottom:10px}
+.prep ol{list-style:none;counter-reset:p}
+.prep li{counter-increment:p;display:grid;grid-template-columns:40px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:17.5px;line-height:1.45}
+.prep li::before{content:counter(p);display:flex;align-items:center;justify-content:center;width:32px;height:32px;background:var(--ink);color:#fff;font-weight:900;font-size:16px}
+.prep .pick{font-weight:900;color:var(--red)}
+.prep .pick.is-empty{font-weight:400;color:var(--muted)}
+
+/* ================= STOPKA SERWISU JAR-MET ================= */
+.foot{background:var(--black);color:#C9C9C9;padding:64px 0 30px;font-size:16px;line-height:1.6}
+.fgrid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px}
+.foot h2{font-size:14px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#fff;margin-bottom:14px}
+.foot a{color:#fff;text-decoration:none}
+@media (hover:hover){.foot a:hover{color:var(--yellow);text-decoration:underline}}
+.foot ul{list-style:none}
+.foot li{margin:5px 0}
+.foot__logo{width:190px;margin-bottom:18px}
+.foot__sp{width:200px;margin-top:22px}
+.foot .legal{font-size:14.5px;color:#A9A9A9;margin-top:14px}
+.foot__bar{margin-top:44px;padding-top:20px;border-top:1px solid #2B2B2B;display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;font-size:14px;color:#A9A9A9}
+
+/* ================= RESPONSYWNOŚĆ ================= */
+@media (max-width:1239px){
+  .mainnav{display:none}
+  .hdr__tel{margin-left:auto}
+  .mnav{display:block}
+  .subnav li a{padding:3px 6px 0;font-size:14.5px}
+  .subnav__tel{padding:0;width:40px;height:40px;justify-content:center;background:var(--red);color:#fff;border-left:0}
+  .subnav__tel span{display:none}
+  .subnav.is-ovf ul{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 28px),transparent 100%)}
+}
+@media (max-width:1180px){
+  .st__name{font-size:17px;letter-spacing:.2em;padding:8px 4px 8px 9px}
+  .safe{grid-template-columns:repeat(2,1fr)}
+  .safe > div:not(:nth-child(4n+1)){padding-left:0;border-left:0}
+  .safe > div:nth-child(2n){padding-left:24px;border-left:1px solid var(--line)}
+  .fgrid{grid-template-columns:1fr 1fr}
+  .gnss{grid-template-columns:1fr 1fr}
+  .gnss h3{grid-column:1/-1;padding:14px 20px}
+  .gnss div:nth-of-type(1){border-left:0}
+  .covers{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px}
+  .cover img{max-width:180px}
+  .step{grid-template-columns:240px minmax(0,1fr);gap:32px}
+  .lines li{grid-template-columns:100px minmax(0,1fr);gap:14px}
+  .lines li.all{display:block}
+  .lines li.all .dash{width:14px;margin:0 8px 0 0;vertical-align:5px}
+  .docs{grid-template-columns:1fr 1fr}
+  .stairs{grid-template-columns:1fr;gap:12px;margin-top:40px}
+  .st{margin-top:0;border-left:calc(4px + var(--i) * 3px) solid var(--red)}
+  .st__top{min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 16px}
+  .st__tabs,.st__sub{margin-top:0}
+  .st__sub{flex-basis:100%}
+  .st__pick{position:static;order:-1;width:100%;color:var(--red);padding:10px 16px 0}
+  .st__body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
+  .st__side{display:block}
+  .st__no{margin-top:0!important}
+}
+@media (max-width:1100px){
+  .topbar__in > div + div{display:none}
+  .hero__grid{grid-template-columns:var(--gut) minmax(0,1fr) minmax(0,42%) 0}
+  .hero__txt{padding-right:20px}
+  .hero__img{margin-left:0;display:flex;align-items:center}
+  .hero__img .ph{position:static;width:100%}
+  .hero__img .ph img{height:auto}
+  .inset{display:none}
+  .kontakt__wm{right:-290px;top:-150px;opacity:.6}
+  .kontakt__txt{max-width:680px}
+}
+@media (max-width:900px){
+  .hero__grid{grid-template-columns:var(--gut) minmax(0,1fr) var(--gut)}
+  .hero__txt{display:contents}
+  .hero__txt > *{grid-column:2}
+  .crumbs{order:1;padding-top:14px}
+  .hero__img{grid-column:1/-1;order:2;display:block}
+  .hero__img .ph img{aspect-ratio:16/10;object-fit:cover;object-position:50% 50%;-webkit-mask-image:none;mask-image:none}
+  .hero__sp{order:3;margin-top:20px}
+  .hero h1{order:4}
+  .lead{order:5}
+  .cta{order:6}
+  .vers{order:7;margin-bottom:26px}
+  .parts{grid-template-columns:1fr}
+  .part{border-right:0;border-bottom:1px solid var(--line);padding:20px 22px;display:grid;grid-template-columns:46px 1fr;gap:2px 16px;align-items:center}
+  .pnum{grid-row:1/3}
+  .part h3{margin:0;font-size:24px}
+  .part .where{margin:0}
+  .part p{grid-column:1/-1;margin-top:12px;font-size:17.5px}
+  .part:last-child{border-bottom:0}
+  .gnss{grid-template-columns:1fr}
+  .gnss div{border-left:0;border-top:1px solid var(--line)}
+  .bm > span{display:none}
+  .bm{transform:translate(-18px,-50%)}
+  .bm b{width:36px;height:36px;font-size:18px}
+}
+@media (max-width:1020px){
+  .facts{grid-template-columns:1fr 1fr}
+  .facts li{border-right:0;padding:18px 16px 18px 0;border-bottom:1px solid #A9A9A9}
+  .facts li+li{padding-left:0}
+  .facts li:nth-child(2n){padding-left:20px;border-left:1px solid #A9A9A9}
+  .facts li:nth-last-child(-n+2){border-bottom:0}
+  .quiz{grid-template-columns:1fr}
+  .res{position:static}
+  .res-mini{display:flex;align-items:center;gap:12px;position:sticky;bottom:0;z-index:5;background:var(--ink);color:#fff;text-decoration:none;padding:13px 18px;font-size:17px;font-weight:700;border-top:4px solid var(--red)}
+  .res-mini b{font-size:22px;font-weight:900;letter-spacing:.05em}
+  .res-mini span{margin-left:auto;font-size:15px;font-weight:400;color:#D6DAE0}
+  .screen{grid-template-columns:minmax(0,1fr)}
+  .tabs{grid-template-columns:1fr;gap:28px}
+  .split{grid-template-columns:1fr}
+  .split__side{padding:64px var(--gut) 40px}
+  .split__side > .side-in{position:relative;top:auto}
+  .split__main{padding:44px var(--gut) 80px}
+  .kgrid{grid-template-columns:1fr}
+  .step{grid-template-columns:1fr;gap:18px}
+  .step__hd{position:static}
+  .step__hd .hd-row{display:grid;grid-template-columns:52px 1fr;gap:2px 16px;align-items:center}
+  .step__hd .snum{grid-row:1/3}
+  .step__hd h3{margin:0;font-size:29px}
+  .js .step__tgl{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 16px;background:transparent;border:2px solid var(--ink);color:var(--ink);font:900 14px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .js .step:not(.is-open) .step__bd{display:none}
+  .js .step:not(.is-open){gap:0}
+  .docs{grid-template-columns:1fr;gap:32px}
+  .covers{max-width:none}
+}
+@media (max-width:720px){
+  :root{--gut:16px;--sub:52px}
+  body{font-size:18px}
+  .sec{padding:52px 0}
+  .topbar{display:none}
+  .hdr__in{gap:10px;min-height:64px}
+  .hdr__logo img{width:132px}
+  .hdr__dealer{display:none}
+  .hdr__tel{border-left:0;padding:0 12px;background:var(--red);flex-direction:row;align-items:center;gap:8px;min-height:46px}
+  .hdr__tel-l{display:none}
+  .hdr__tel-n{color:#fff;font-size:17px}
+  .hdr__tel .ico{display:block;width:17px;height:17px;color:#fff}
+  .mnav summary{padding:0 12px}
+  .mnav summary span{display:none}
+  .crumbs ol{font-size:14.5px;margin-bottom:12px}
+  .crumbs li:not(.crumbs__up){display:none}
+  .crumbs li.crumbs__up::before{content:"‹";margin:0 8px 0 0}
+  .crumbs a{display:inline-block;padding:10px 0}
+  .crumbs{padding-top:0}
+  .crumbs ol{margin-bottom:4px}
+  .hero__sp{margin-top:14px}
+  .hdr__logo{padding:10px 0}
+  .hero__img .ph img{aspect-ratio:2/1}
+  .hero__sp{width:180px;margin-bottom:10px}
+  .hero h1{font-size:clamp(31px,8.6vw,38px)}
+  .hero h1 .kick{font-size:13px;letter-spacing:.1em;gap:10px;margin-bottom:8px}
+  .lead{font-size:17px;margin:12px 0 16px}
+  .cta .btn{width:100%}
+  .vers__l{width:100%}
+  .facts b{font-size:23px}
+  .facts span{font-size:15.5px}
+  .subnav__in{gap:8px}
+  .subnav__sp{height:100%;padding:0 6px 0 0}
+  .subnav__sp img{width:38px}
+  .subnav li a{font-size:14.5px;padding:3px 9px 0}
+  .subnav__tel{padding:0;width:40px;height:40px;justify-content:center;background:var(--red);color:#fff;border-left:0}
+  .subnav__tel span{display:none}
+  .intro{font-size:19px}
+  .parts{grid-template-columns:1fr}
+  .part{border-right:0;border-bottom:1px solid var(--line);padding:20px 18px;display:grid;grid-template-columns:44px 1fr;gap:2px 14px;align-items:center}
+  .pnum{width:44px;height:44px;grid-row:1/3}
+  .part h3{margin:0;font-size:23px}
+  .part .where{margin:0}
+  .part p{grid-column:1/-1;margin-top:12px;font-size:17px}
+  .part:last-child{border-bottom:0}
+  .wire{padding:14px 20px;font-size:16.5px;align-items:flex-start}
+  .scheme{margin:30px calc(-1 * var(--gut)) 0}
+  .scheme figcaption{padding:0 var(--gut)}
+  .bm{transform:translate(-16px,-50%)}
+  .bm b{width:32px;height:32px;font-size:17px}
+  .bm > span{display:none}
+  .part h3{min-height:0;display:block}
+  .band figcaption{font-size:13px;padding:8px 12px}
+  .js .tgl{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 16px;background:transparent;border:2px solid var(--ink);color:var(--ink);font:900 14px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .js .step:not(.is-open) .step__bd{display:none}
+  .js .tgl--dark{border-color:#fff;color:#fff}
+  .js .tabs:not(.is-open) .tabdesc,.js .tabs:not(.is-open) .tabrows{display:none}
+  .js .st__tgl{margin:4px 0 0;min-height:40px;border-color:#fff;color:#fff;font-size:13px}
+  .js .st.is-pick .st__tgl{display:none}
+  .js .st:not(.is-open):not(.is-pick) .st__body{display:none}
+  .st__body{display:flex;flex-direction:column}
+  .st__no{margin-top:auto!important}
+  .covers{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:44%;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(-1 * var(--gut));padding:0 var(--gut) 8px;scroll-padding:0 var(--gut)}
+  .cover{scroll-snap-align:start}
+  .js #dane .tgl-host:not(.is-open) .tech tbody tr:nth-child(n+6){display:none}
+  .js .step:not(.is-open){gap:0}
+  .step{padding:22px 0 24px}
+  .js .q .hint{display:none}
+  .lines li.all .dash{width:14px;margin:0 8px 0 0;vertical-align:5px}
+  .gnss h3{padding:10px 12px 10px 18px;font-size:18px}
+  .js .gnss__tgl{margin:0;min-height:40px;padding:0 12px;font-size:13px;flex:none}
+  .js .gnss:not(.is-open) > div{display:none}
+  .lines li{display:block;font-size:17.5px;padding:11px 0}
+  .lines .tag{margin:0 8px 0 0;font-size:12.5px;letter-spacing:.06em;padding:5px 7px 4px;vertical-align:2px}
+  .day{margin-left:calc(-1 * var(--gut));margin-right:calc(-1 * var(--gut));padding:0 var(--gut)}
+  .versus{grid-template-columns:1fr}
+  .versus > div + div{border-left:0;border-top:1px solid var(--line)}
+  .q{grid-template-columns:1fr;padding:18px 16px}
+  .q legend{font-size:19px}
+  .q .opts{grid-column:1;grid-row:auto}
+  .opt{flex:1}
+  .opt span{width:100%}
+  .res{padding:24px 20px}
+  .res__name{font-size:58px}
+  .res__name.is-empty{font-size:30px}
+  .under,.notes{grid-template-columns:1fr}
+  .cmp summary{padding:18px 16px;font-size:19px}
+  .cmp__body{padding:0 0 20px}
+  .cmp__body > p{padding:0 16px}
+  .matrix{font-size:16px}
+  .matrix thead{display:none}
+  .matrix tbody{display:block;border-top:3px solid var(--ink)}
+  .matrix tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:0 16px 12px;border-bottom:1px solid var(--line)}
+  .matrix tbody th{grid-column:1/-1;border:0;padding:12px 0 6px;background:transparent}
+  .matrix td{border:0;padding:6px 2px 7px;background:var(--zebra)}
+  .matrix td::before{content:attr(data-v);display:block;font:900 12px/1 var(--font);letter-spacing:.02em;color:var(--muted);margin-bottom:6px}
+  .matrix td.y i{width:11px;height:11px}
+  .matrix td.y.first i{font-size:12px;letter-spacing:.03em;padding:4px 3px 3px 4px}
+  .matrix tr.grp{display:block;padding:0;border-bottom:0}
+  .matrix tr.grp th{display:block;padding:11px 16px}
+  .matrix tr.tabs-row td{font-size:17px;background:var(--card)}
+  .thumbs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;gap:16px;margin:44px calc(-1 * var(--gut)) 0;padding:0 var(--gut) 8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--gut)}
+  .thumb{scroll-snap-align:start}
+  .thumb figcaption{font-size:16px}
+  .swipe{display:block;font-size:15px;color:#C3CAD3;margin:0 0 8px}
+  .mk{width:23px;height:23px;font-size:13px;border-width:2px}
+  .keys .dot{width:30px;height:30px;font-size:15px}
+  .keys li{grid-template-columns:30px 1fr;gap:14px}
+  .js .keys-host:not(.is-open) .keys li:nth-child(n+4){display:none}
+  .js .keys__tgl{margin-top:14px}
+  .tabrow{grid-template-columns:1fr;gap:6px}
+  .pill{font-size:12.5px;letter-spacing:.03em;padding:7px 8px}
+  .safe{grid-template-columns:1fr}
+  .safe > div{padding:14px 0 16px}
+  .safe h3{font-size:21px;margin:0 0 6px}
+  .safe p{font-size:17px}
+  .safe > div:nth-child(2n){padding-left:0;border-left:0}
+  .js .safe-host:not(.is-open) .safe > div:nth-child(n+5){display:none}
+  .js .safe__tgl{margin-top:14px}
+  .jm b{font-size:23px}
+  .lines-t{font-size:16px}
+  .lines-t thead{display:none}
+  .lines-t tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:10px 0}
+  .lines-t tr.grp{padding:0;border-bottom:0}
+  .lines-t tbody th,.lines-t td{display:block;border:0;padding:3px 0}
+  .lines-t tbody th{grid-column:1/-1}
+  .lines-t tbody th{width:auto}
+  .lines-t tbody th a{display:inline-block;padding:8px 0}
+  .lines-t td::before{content:attr(data-label);display:block;font-size:12.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.3}
+  .js .lines-host:not(.is-open) .lines-t tr.more{display:none}
+  .js .lines__tgl{margin-top:12px}
+  .lthumbs{gap:10px;grid-template-columns:1fr 1fr}
+  .lthumbs figcaption{font-size:12.5px}
+  .band img{height:auto;aspect-ratio:16/10;object-position:40% 60%}
+  .lines-t tr.grp th{padding:10px 12px;margin-top:10px}
+  .tech thead{display:none}
+  .tech tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}
+  .tech tbody tr:nth-child(even){background:transparent}
+  .tech th,.tech td{display:block;border:0;padding:2px 0;width:auto!important}
+  .tech tbody th{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .faq summary{font-size:19px}
+  .faq .a{padding-right:0;font-size:18px}
+  .ext li{grid-template-columns:80px 1fr}
+  .prep{padding:24px 18px}
+  .fgrid{grid-template-columns:1fr 1fr;gap:30px 20px}
+  .fgrid > div:first-child,.fgrid > div:last-child{grid-column:1/-1}
+  .foot li{margin:0}
+  .foot li a{display:block;padding:9px 0}
+  .kontakt{padding:60px 0 68px}
+  .note{padding:16px 18px;font-size:17px}
+  .kontakt__logo{width:180px}
+  .kontakt__wm{display:none}
+  .kontakt__txt{font-size:18.5px}
+}
+@media (max-width:389px){
+  .hdr__logo img{width:112px}
+  .hdr__in{gap:8px}
+  .hdr__tel{padding:0 10px;gap:6px}
+  .hdr__tel-n{font-size:15px}
+  .mnav summary{padding:0 10px}
+  .vers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .vers__l,.vers__n{grid-column:1/-1}
+  .vers .badge{padding:0 0 0 .14em;letter-spacing:.14em;font-size:12px}
+  .facts{grid-template-columns:1fr}
+  .facts li,.facts li+li,.facts li:nth-child(2n){display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px;align-items:baseline;padding:12px 0;border-left:0;border-bottom:1px solid #A9A9A9}
+  .facts li:nth-last-child(2){border-bottom:1px solid #A9A9A9}
+  .facts li:last-child{border-bottom:0}
+  .facts b{font-size:18px;margin:0}
+  .facts span{font-size:15px}
+}
+@media print{ .subnav,.res-mini{position:static} .quiz .res{position:static} }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="sygnet" viewBox="0 0 79.744 80.935"><path d="M53.165 48.68L54.38 32.886L20.326 32.886L4.469 55.647L45.642 55.647C49.584 55.647 52.863 52.611 53.165 48.68"/><path d="M54.421 22.764C54.421 13.829 53.199 0.001 47.352 0.001L14.297 0.003L18.47 22.762L54.421 22.764"/><path d="M70.25 0.008L59.276 0.0C59.164 0.0 59.124 0.155 59.226 0.2C62.898 1.824 62.851 12.978 63.202 22.768C63.341 26.616 63.262 30.767 62.984 35.119C62.536 42.157 61.559 49.725 60.108 57.39C59.073 62.15 56.841 65.895 51.067 65.762L2.677 65.762L0.0 80.935L56.303 80.935C59.354 80.935 62.27 80.352 64.942 79.286C70.623 76.558 74.536 70.721 75.7 63.935C76.573 58.738 77.338 53.652 77.956 48.683C79.089 39.635 79.744 30.979 79.71 22.768C79.703 16.531 79.326 11.729 77.361 4.932C76.812 3.259 74.527 0.008 70.25 0.008"/></symbol>
+  <symbol id="tel" viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.4V17h16V7.4l-8 5.3zM5.2 7l6.8 4.5L18.8 7z"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm7 1.5V8h4.5zM8 12v1.6h8V12zm0 4v1.6h8V16z"/></symbol>
+  <symbol id="www" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.6 2.2A8 8 0 0 0 4.1 11h3.4c.1-2.5.9-4.9 2.9-6.8zm3.2 0c2 1.9 2.8 4.3 2.9 6.8h3.4a8 8 0 0 0-6.3-6.8zM12 4.6c-1.6 1.6-2.4 3.8-2.5 6.4h5c-.1-2.6-.9-4.8-2.5-6.4zM4.1 13a8 8 0 0 0 6.3 6.8c-2-1.9-2.8-4.3-2.9-6.8zm5.4 0c.1 2.6.9 4.8 2.5 6.4 1.6-1.6 2.4-3.8 2.5-6.4zm7 0c-.1 2.5-.9 4.9-2.9 6.8a8 8 0 0 0 6.3-6.8z"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18v2.2H3zm0 5.9h18v2.2H3zm0 5.9h18V19H3z"/></symbol>
+</svg>
 
-<nav class="nav">
-  <div class="wrap">
-    <a class="logo" href="#top" aria-label="SprayPilot — strona główna">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--brand)"/><path d="M16 7v6" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/><path d="M16 15 7 25M16 15l-4 10M16 15v10M16 15l4 10M16 15l9 10" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/></svg>
-      <span>SprayPilot<small>JAR-MET</small></span>
-    </a>
-    <div class="nav-links">
-      <a href="#system">Jak działa</a>
-      <a href="#wersje">Wersje</a>
-      <a href="#funkcje">Funkcje</a>
-      <a href="#zestawy">Zestawy</a>
-      <a href="#dane">Dane techniczne</a>
-    </div>
-    <a class="btn btn-primary" href="#kontakt">Zapytaj o wycenę</a>
-  </div>
-</nav>
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<div class="stripe" aria-hidden="true"></div>
 
-<header class="hero" id="top">
-  <div class="wrap">
+<!-- ================= NAGŁÓWEK SERWISU JAR-MET ================= -->
+<div class="topbar">
+  <div class="wrap topbar__in">
     <div>
-      <div class="eyebrow">JAR-MET · sterowanie opryskiwaczem</div>
-      <h1>Cały opryskiwacz na jednym ekranie w kabinie.</h1>
-      <p>SprayPilot to terminal dotykowy w ciągniku i sterownik JM-SprayBox na maszynie. Sekcje, dawka, mapa pola i hydraulika belki — bez kabla pod każdą funkcję i bez internetu.</p>
-      <div class="hero-cta">
-        <a class="btn btn-primary" href="#wersje">Porównaj wersje</a>
-        <a class="btn btn-ghost" href="#kontakt">Porozmawiaj z doradcą</a>
-      </div>
-      <div class="facts">
-        <div class="fact"><b>3–13</b><span>sekcji belki</span></div>
-        <div class="fact"><b>5 wersji</b><span>ten sam sprzęt</span></div>
-        <div class="fact"><b>Offline</b><span>bez internetu w polu</span></div>
-        <div class="fact"><b>4 języki</b><span>PL, EN, DE, ES</span></div>
-      </div>
+      <span class="tb-ico"><svg class="ico" aria-hidden="true"><use href="#pin"/></svg><span>ul.&#160;Kościuszki&#160;94, <span class="nw">07-100</span>&#160;Węgrów</span></span>
+      <a href="mailto:jarmet@jarmet.pl"><svg class="ico" aria-hidden="true"><use href="#mail"/></svg>jarmet@jarmet.pl</a>
     </div>
-
-    <div class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 440 330" role="img">
-        <defs>
-          <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1d"/><stop offset="1" stop-color="#0a1f15"/></linearGradient>
-        </defs>
-        <!-- tablet -->
-        <rect x="20" y="16" width="400" height="250" rx="18" fill="#1d2622" stroke="rgba(255,255,255,.25)"/>
-        <rect x="34" y="30" width="372" height="222" rx="8" fill="url(#scr)"/>
-        <!-- top bar -->
-        <rect x="34" y="30" width="372" height="26" rx="8" fill="rgba(255,255,255,.06)"/>
-        <circle cx="50" cy="43" r="4" fill="#8cc63f"/><text x="60" y="47" fill="#cfe7c0" font-size="10" font-family="system-ui" font-weight="700">LIVE</text>
-        <text x="300" y="47" fill="rgba(255,255,255,.6)" font-size="10" font-family="system-ui">RTK-Fix · 13,8 V</text>
-        <!-- big numbers -->
-        <text x="50" y="86" fill="rgba(255,255,255,.55)" font-size="10" font-family="system-ui">DAWKA</text>
-        <text x="50" y="114" fill="#fff" font-size="30" font-weight="800" font-family="system-ui">200<tspan font-size="13" fill="rgba(255,255,255,.6)"> l/ha</tspan></text>
-        <text x="170" y="86" fill="rgba(255,255,255,.55)" font-size="10" font-family="system-ui">PRĘDKOŚĆ</text>
-        <text x="170" y="114" fill="#fff" font-size="30" font-weight="800" font-family="system-ui">8,4<tspan font-size="13" fill="rgba(255,255,255,.6)"> km/h</tspan></text>
-        <text x="290" y="86" fill="rgba(255,255,255,.55)" font-size="10" font-family="system-ui">CIŚNIENIE</text>
-        <text x="290" y="114" fill="#fff" font-size="30" font-weight="800" font-family="system-ui">3,1<tspan font-size="13" fill="rgba(255,255,255,.6)"> bar</tspan></text>
-        <!-- map strip -->
-        <rect x="50" y="130" width="340" height="62" rx="6" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.1)"/>
-        <rect x="58" y="138" width="230" height="14" rx="3" fill="#2f9d5e" opacity=".85"/>
-        <rect x="58" y="156" width="250" height="14" rx="3" fill="#2f9d5e" opacity=".7"/>
-        <rect x="58" y="174" width="140" height="12" rx="3" fill="#2f9d5e" opacity=".55"/>
-        <rect x="236" y="156" width="30" height="14" fill="#e0a526" opacity=".85"/>
-        <path d="M198 180 l12 -6 l0 12z" fill="#fff"/>
-        <!-- sections -->
-        <g font-family="system-ui" font-size="11" font-weight="700" text-anchor="middle">
-          <rect x="50" y="204" width="62" height="34" rx="7" fill="#2f9d5e"/><text x="81" y="225" fill="#fff">S1</text>
-          <rect x="119" y="204" width="62" height="34" rx="7" fill="#2f9d5e"/><text x="150" y="225" fill="#fff">S2</text>
-          <rect x="188" y="204" width="62" height="34" rx="7" fill="#2f9d5e"/><text x="219" y="225" fill="#fff">S3</text>
-          <rect x="257" y="204" width="62" height="34" rx="7" fill="rgba(255,255,255,.1)"/><text x="288" y="225" fill="rgba(255,255,255,.6)">S4</text>
-          <rect x="326" y="204" width="64" height="34" rx="7" fill="#8cc63f"/><text x="358" y="225" fill="#14201a">AUTO</text>
-        </g>
-        <!-- cable to box -->
-        <path d="M220 266 C220 290 300 290 330 296" stroke="rgba(255,255,255,.45)" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
-        <rect x="330" y="282" width="96" height="40" rx="8" fill="#f2f4ef" stroke="rgba(0,0,0,.2)"/>
-        <text x="378" y="300" fill="#0f5a35" font-size="10" font-weight="800" font-family="system-ui" text-anchor="middle">JM-SprayBox</text>
-        <text x="378" y="314" fill="#56635b" font-size="9" font-family="system-ui" text-anchor="middle">na opryskiwaczu</text>
-      </svg>
+    <div>
+      <span class="tb-ext">Sprzedaż krajowa: <b>wew.&#160;1</b></span>
+      <span class="tb-ext">Sprzedaż eksportowa: <b>wew.&#160;2</b></span>
+      <span class="tb-ext">Serwis: <b>wew.&#160;3</b></span>
     </div>
+  </div>
+</div>
+<header class="hdr">
+  <div class="wrap hdr__in">
+    <a class="hdr__logo" href="https://www.jarmet.pl/"><img src="assets/logo/jarmet-logo-poziome.svg" width="183" height="32" alt="JAR-MET – strona główna"></a>
+    <!-- Adresy /en/ (dealerzy, serwis, do pobrania) są TYMCZASOWE: w indeksie wyszukiwarki mają polskie tytuły
+         („Kompletna mapa dealerów”, „Serwis maszyn rolniczych JAR-MET”, „Do pobrania”), ale polskich odpowiedników
+         nie udało się potwierdzić (jarmet.pl zablokowany dla curl). Do potwierdzenia z JAR-MET. -->
+    <nav class="mainnav" aria-label="Menu główne JAR-MET">
+      <ul>
+        <li><a class="is-on" href="https://jarmet.pl/katalog-kategoria/opryskiwacze/">Katalog</a></li>
+        <li><a href="https://jarmet.pl/o-firmie/">O&nbsp;firmie</a></li>
+        <li><a href="https://jarmet.pl/en/complete-dealer-map/">Dealerzy</a></li>
+        <li><a href="https://jarmet.pl/en/service/">Serwis</a></li>
+        <li><a href="https://jarmet.pl/en/for-downloading/">Do pobrania</a></li>
+        <li><a href="#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="hdr__tel" href="tel:+48257922525" aria-label="Zadzwoń do JAR-MET: 25 792 25 25">
+      <svg class="ico" aria-hidden="true"><use href="#tel"/></svg>
+      <span class="hdr__tel-l">Sprzedaż i&nbsp;serwis</span>
+      <span class="hdr__tel-n">25&nbsp;792&nbsp;25&nbsp;25</span>
+    </a>
+    <a class="btn btn--red btn--sm hdr__dealer" href="https://jarmet.pl/en/complete-dealer-map/"><svg class="ico" aria-hidden="true"><use href="#pin"/></svg><span>Znajdź dealera</span></a>
+    <details class="mnav">
+      <summary aria-label="Menu serwisu JAR-MET"><svg class="ico" aria-hidden="true"><use href="#menu"/></svg><span>Menu</span></summary>
+      <ul>
+        <li><a href="https://jarmet.pl/katalog-kategoria/opryskiwacze/">Katalog</a></li>
+        <li><a href="https://jarmet.pl/o-firmie/">O&nbsp;firmie</a></li>
+        <li><a href="https://jarmet.pl/en/complete-dealer-map/">Dealerzy</a></li>
+        <li><a href="https://jarmet.pl/en/service/">Serwis</a></li>
+        <li><a href="https://jarmet.pl/en/for-downloading/">Do pobrania</a></li>
+        <li><a href="https://jarmet.pl/multimedia-pl/">Multimedia</a></li>
+        <li><a href="#kontakt">Kontakt</a></li>
+        <li class="sep"><a href="https://jarmet.pl/en/complete-dealer-map/">Znajdź dealera ›</a></li>
+      </ul>
+    </details>
   </div>
 </header>
 
-<main>
+<main id="tresc">
 
-<section id="system">
-  <div class="wrap">
-    <div class="section-head">
-      <div class="eyebrow">Jak działa</div>
-      <h2>Trzy elementy, jedno połączenie przewodowe.</h2>
-      <p class="lead">Terminal w kabinie wydaje polecenia, sterownik na maszynie je wykonuje i odsyła pomiary. Gdy połączenie zniknie, sterownik w niecałe 2 sekundy zamyka wszystkie zawory.</p>
+<!-- ================= HERO ================= -->
+<section class="hero" aria-labelledby="h1">
+  <div class="hero__grid">
+    <div class="hero__txt">
+      <nav class="crumbs" aria-label="Ścieżka">
+        <ol>
+          <li><a href="https://www.jarmet.pl/">Strona główna</a></li>
+          <li class="crumbs__up"><a href="https://jarmet.pl/katalog-kategoria/opryskiwacze/">Opryskiwacze</a></li>
+          <li aria-current="page">System sterowania SprayPilot</li>
+        </ol>
+      </nav>
+      <img class="hero__sp" src="assets/logo/spraypilot-logo.svg" width="425" height="76" alt="SprayPilot – Sprayer Control">
+      <h1 id="h1"><span class="kick"><span>System sterowania opryskiwaczem <span class="nw">JAR-MET</span></span></span><span>Sekcje. Dawka.</span> <span class="r">Mapa pola.</span></h1>
+      <p class="lead"><b>Sterujesz z&nbsp;kabiny&nbsp;– nie musisz się znać na elektronice.</b> Ekran dotykowy w&nbsp;kabinie i&nbsp;sterownik <span class="nw">JM-SprayBox</span> na opryskiwaczu. W&nbsp;wyższych wersjach terminal sam trzyma dawkę l/ha, pokazuje na mapie, co już jest opryskane, i&nbsp;zamyka sekcje na uwrociu.</p>
+      <div class="cta">
+        <a class="btn btn--red" href="tel:+48257922525"><svg class="ico" aria-hidden="true"><use href="#tel"/></svg>Zadzwoń: 25&nbsp;792&nbsp;25&nbsp;25</a>
+        <a class="btn btn--line" href="#dobor">Dobierz wersję&nbsp;– 8&nbsp;pytań</a>
+      </div>
+      <p class="vers"><span class="vers__l">Pięć wersji programu:</span>
+        <a class="badge" href="#v-core">CORE</a><a class="badge" href="#v-flow">FLOW</a><a class="badge" href="#v-trace">TRACE</a><a class="badge" href="#v-auto">AUTO</a><a class="badge" href="#v-oem" title="OEM – wersja pełna, z profilami maszyn">OEM</a>
+        <span class="vers__n">od najprostszej CORE do pełnej OEM (z&nbsp;profilami maszyn)</span>
+      </p>
     </div>
-    <div class="system">
-      <div class="card">
-        <div class="num">1</div>
-        <h3>Terminal w kabinie</h3>
-        <p>Aplikacja na tablecie albo ekranie dotykowym. Działa bez internetu — wszystkie nastawy i obliczenia są na miejscu.</p>
-        <ul><li>motyw jasny i ciemny</li><li>polski, angielski, niemiecki, hiszpański</li><li>tryb symulacji do nauki obsługi</li></ul>
+    <div class="hero__img">
+      <picture class="ph">
+        <source type="image/webp" media="(max-width:900px)" srcset="assets/foto/hero-opryskiwacz-premium-bianco-line_m_800.webp 800w, assets/foto/hero-opryskiwacz-premium-bianco-line_m_1400.webp 1400w" sizes="100vw">
+        <source media="(max-width:900px)" srcset="assets/foto/hero-opryskiwacz-premium-bianco-line_m_800.jpg 800w, assets/foto/hero-opryskiwacz-premium-bianco-line_m_1400.jpg 1400w" sizes="100vw">
+        <source type="image/webp" srcset="assets/foto/hero-opryskiwacz-premium-studio_800.webp 800w, assets/foto/hero-opryskiwacz-premium-studio_1480.webp 1480w" sizes="(max-width:1100px) 45vw, 55vw">
+        <img src="assets/foto/hero-opryskiwacz-premium-studio_1480.jpg" width="1480" height="1461" alt="Opryskiwacz polowy przyczepiany JAR-MET PREMIUM BIANCO LINE z białym zbiornikiem i złożoną czerwoną belką, zdjęcie studyjne" fetchpriority="high">
+      </picture>
+      <figure class="inset">
+        <picture>
+          <source type="image/webp" srcset="assets/screens/detal-oprysk-dawka-korekta_1110x475.webp">
+          <img src="assets/screens/detal-oprysk-dawka-korekta_1110x475.jpg" width="1110" height="475" alt="Fragment ekranu terminala SprayPilot, zakładka OPRYSK: dawka 250 l/ha, ciśnienie 3,2 bara, prędkość 9,6 km/h, sekcje 7 z 7 oraz korekta dawki R1 200, R2 250, R3 300">
+        </picture>
+        <figcaption><b>Ekran w&nbsp;kabinie</b><span>zakładka OPRYSK</span></figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="wrap hero__facts">
+    <ul class="facts">
+      <li><b>Bez internetu</b><span>Terminal pracuje w&nbsp;polu bez zasięgu. Sieć jest potrzebna tylko do pobrania pogody do metryki zabiegu.</span></li>
+      <li><b>Po polsku</b><span>Cały terminal, razem z&nbsp;alarmami i&nbsp;raportami. Także po angielsku, hiszpańsku i&nbsp;niemiecku.</span></li>
+      <li><b>3–13&nbsp;sekcji</b><span>Ten sam zakres w&nbsp;każdej wersji programu.</span></li>
+      <li><b>1 sterownik</b><span>Pięć wersji programu na tym samym sterowniku <span class="nw">JM-SprayBox.</span></span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= PASEK SEKCJI ================= -->
+<nav class="subnav" aria-label="Sekcje strony SprayPilot">
+  <div class="wrap subnav__in">
+    <a class="subnav__sp" href="#h1"><img src="assets/logo/spraypilot-sygnet.svg" width="198" height="108" alt="SprayPilot – na początek strony"></a>
+    <ul>
+      <li><a href="#system">Budowa</a></li>
+      <li><a href="#praca">Twoja praca</a></li>
+      <li><a href="#dobor">Dobór</a></li>
+      <li><a href="#wersje">Wersje</a></li>
+      <li><a href="#ekran">Ekran</a></li>
+      <li><a href="#bezpieczenstwo">Bezpieczeństwo</a></li>
+      <li><a href="#maszyny">Maszyny</a></li>
+      <li><a href="#dane">Dane</a></li>
+      <li><a href="#instrukcje">Instrukcje</a></li>
+      <li><a href="#pytania">Pytania</a></li>
+      <li><a href="#kontakt">Kontakt</a></li>
+    </ul>
+    <a class="subnav__tel" href="tel:+48257922525" aria-label="Zadzwoń: 25 792 25 25"><svg class="ico" aria-hidden="true"><use href="#tel"/></svg><span>25&nbsp;792&nbsp;25&nbsp;25</span></a>
+  </div>
+</nav>
+
+<!-- ================= 01 BUDOWA ================= -->
+<section class="sec" id="system" aria-labelledby="h-sklad">
+  <div class="wrap">
+    <p class="lbl"><span class="no">01</span>Budowa</p>
+    <h2 class="h2" id="h-sklad"><span class="k">Trzy części.</span><span class="r">Jeden system.</span></h2>
+    <figure class="scheme">
+      <div class="scheme__img">
+        <picture>
+          <source type="image/webp" srcset="assets/foto/budowa-schemat-premium-4000l_800.webp 800w, assets/foto/budowa-schemat-premium-4000l_1536.webp 1536w" sizes="(max-width:1240px) 100vw, 1192px">
+          <img src="assets/foto/budowa-schemat-premium-4000l_800.jpg" srcset="assets/foto/budowa-schemat-premium-4000l_800.jpg 800w, assets/foto/budowa-schemat-premium-4000l_1536.jpg 1536w" sizes="(max-width:1240px) 100vw, 1192px" width="1536" height="710" loading="lazy" alt="Ciągnik z opryskiwaczem przyczepianym JAR-MET PREMIUM BIANCO LINE w polu. Oznaczone: 1 – ekran w kabinie ciągnika, 2 – sterownik JM-SprayBox na opryskiwaczu, połączony z ekranem przewodem, 3 – antena odbiornika GNSS na dachu kabiny">
+        </picture>
+        <svg class="scheme__wire" viewBox="0 0 1536 710" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="u" d="M116 364 C 200 300, 420 290, 560 345"/><path d="M116 364 C 200 300, 420 290, 560 345"/></svg>
+        <span class="bm" style="left:7%;top:57%"><b>1</b><span>Ekran w&nbsp;kabinie</span></span>
+        <span class="bm bm--2" style="left:37.5%;top:49%"><b>2</b><span><span class="nw">JM-SprayBox</span></span></span>
+        <span class="bm bm--3" style="left:10.4%;top:27.5%"><b>3</b><span>Antena GNSS</span></span>
       </div>
-      <div class="card">
-        <div class="num">2</div>
-        <h3>Sterownik JM-SprayBox</h3>
-        <p>Hermetyczna skrzynka na opryskiwaczu. Steruje zaworami i hydrauliką, zbiera odczyty czujników.</p>
-        <ul><li>zawór główny, sekcje S1–S13, zawór regulacyjny</li><li>do 9 funkcji hydrauliki belki</li><li>ciśnienie, przepływ, poziom, prędkość koła</li></ul>
+      <figcaption>Rozmieszczenie poglądowe na opryskiwaczu przyczepianym <span class="nw">JAR-MET</span> PREMIUM BIANCO LINE. Linia przerywana to przewód między ekranem a&nbsp;sterownikiem.</figcaption>
+    </figure>
+    <div class="parts">
+      <div class="part">
+        <span class="pnum" aria-hidden="true">1</span>
+        <h3>Ekran w&nbsp;kabinie</h3>
+        <div class="where">Terminal SprayPilot</div>
+        <p>Aplikacja na ekranie dotykowym. Tu włączasz oprysk, sekcje, mieszadło i&nbsp;światła. Widzisz tylko te zakładki, które ma Twoja wersja.</p>
       </div>
-      <div class="card">
-        <div class="num">3</div>
-        <h3>Odbiornik GNSS (opcja)</h3>
-        <p>Pozycja z satelitów do mapy pola, prowadzenia po ścieżkach i automatycznego zamykania sekcji. Z poprawkami RTK — dokładność centymetrowa.</p>
-        <ul><li>prędkość z GPS zamiast czujnika koła</li><li>ślad oprysku i granica pola</li><li>poprawki RTK przez NTRIP</li></ul>
+      <div class="part">
+        <span class="pnum" aria-hidden="true">2</span>
+        <h3>Sterownik na opryskiwaczu</h3>
+        <div class="where">Skrzynka <span class="nw">JM-SprayBox</span></div>
+        <p>Otwiera i&nbsp;zamyka zawory, odczytuje czujniki ciśnienia, przepływu i&nbsp;poziomu. Potwierdza każde polecenie z&nbsp;terminala. We wszystkich wersjach ten&nbsp;sam.</p>
+      </div>
+      <div class="part">
+        <span class="pnum" aria-hidden="true">3</span>
+        <h3>Odbiornik GNSS (GPS)</h3>
+        <div class="where">Antena na dachu kabiny</div>
+        <p>Podaje prędkość jazdy, a&nbsp;od wersji TRACE także pozycję na polu. Co daje w&nbsp;poszczególnych wersjach&nbsp;– opisujemy niżej.</p>
+      </div>
+    </div>
+    <p class="wire"><span class="tag tag--all">Przewód</span><span>Terminal i&nbsp;sterownik łączy przewód. Gdy łączność się urwie, sterownik sam zamyka zawory.</span></p>
+    <div class="gnss tgl-host">
+      <h3><span>Odbiornik GNSS</span><button class="tgl tgl--dark gnss__tgl" type="button" aria-expanded="false" data-closed="Szczegóły ↓" data-open="Zwiń ↑">Szczegóły ↓</button></h3>
+      <div><b>Każda wersja</b>Prędkość z&nbsp;odbiornika GNSS. Drugie źródło prędkości to czujnik koła. Gdy podłączone są oba, terminal porównuje wskazania i&nbsp;ostrzega o&nbsp;rozbieżności, na przykład przy poślizgu koła. Na górnym pasku widać jakość sygnału i&nbsp;liczbę satelitów. W&nbsp;ustawieniach wpisujesz przesunięcie anteny i&nbsp;jej odległość od belki.</div>
+      <div><b>Od wersji TRACE</b>Pozycja na polu: mapa pokrycia, ślad przejazdów, prowadzenie po pasach i&nbsp;granica pola. Na ekranie także HDOP (im mniejszy, tym pewniejsza pozycja) i&nbsp;rodzaj pozycji: GPS, DGPS albo <span class="nw">RTK-Fix.</span> W&nbsp;AUTO odbiornik jest wymagany do automatycznego zamykania sekcji.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 TWOJA PRACA ================= -->
+<section class="sec sec--panel wm-host" id="praca" aria-labelledby="h-praca">
+  <svg class="wm" viewBox="0 0 79.744 80.935" aria-hidden="true" focusable="false"><use href="#sygnet" fill="currentColor"/></svg>
+  <div class="wrap">
+    <p class="lbl"><span class="no">02</span>Twoja praca</p>
+    <h2 class="h2" id="h-praca"><span class="k">Co się zmieni</span><span class="r">w&nbsp;Twojej pracy</span></h2>
+    <p class="intro">Jeden zabieg krok po kroku&nbsp;– od przygotowania maszyny w&nbsp;warsztacie po mycie. Przy każdym kroku zaznaczamy, od której wersji programu terminal to potrafi.</p>
+    <p class="legend"><span><span class="dash" aria-hidden="true"></span> bez oznaczenia&nbsp;– działa w&nbsp;każdej wersji, od CORE</span><span><span class="tag tag--up">Od FLOW</span> wymaga tej albo wyższej wersji</span></p>
+
+    <div class="day">
+      <article class="step tgl-host">
+        <div class="step__hd">
+          <div class="hd-row"><span class="snum" aria-hidden="true">1</span><h3>Przed sezonem</h3><div class="where">W&nbsp;warsztacie</div></div>
+          <p class="gain"><span><b class="gv">Od FLOW:</b> zatkana dysza i&nbsp;przerwany przewód wychodzą na postoju, a&nbsp;nie w&nbsp;trakcie zabiegu.</span></p>
+          <button class="tgl step__tgl" type="button" aria-expanded="false" data-closed="Pokaż szczegóły" data-open="Zwiń szczegóły">Pokaż szczegóły</button>
+        </div>
+        <ul class="lines step__bd">
+          <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Kreator krok po kroku prowadzi przez ustawienie maszyny. Wszystkie ustawienia zapisujesz do pliku&nbsp;– jako kopię zapasową albo żeby przenieść je na drugą maszynę tego typu.</span></li>
+          <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Kod PIN właściciela (od&nbsp;4 do&nbsp;8&nbsp;cyfr). Pracownik może pryskać, ale bez kodu nie zmieni liczby sekcji, rodzaju dysz ani progów alarmów.</span></li>
+          <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Na drogę tryb transportowy: zawór główny i&nbsp;sekcje są zablokowane, więc przypadkowe dotknięcie ekranu niczego nie otworzy.</span></li>
+          <li><span class="tag tag--up">Od FLOW</span><span>Test równomierności wydatku dysz (balans) i&nbsp;test zużycia dysz wskażą sekcję z&nbsp;zatkanymi lub zużytymi dyszami. Test każdego wyjścia z&nbsp;odczytem prądu pokaże przerwę albo zwarcie w&nbsp;obwodzie zaworu.</span></li>
+        </ul>
+      </article>
+
+      <article class="step tgl-host">
+        <div class="step__hd">
+          <div class="hd-row"><span class="snum" aria-hidden="true">2</span><h3>Napełnianie</h3><div class="where">Na podwórku</div></div>
+          <p class="gain"><span>W&nbsp;zbiorniku tyle cieczy, ile potrzeba na pole. Mniej resztek do zagospodarowania.</span></p>
+          <button class="tgl step__tgl" type="button" aria-expanded="false" data-closed="Pokaż szczegóły" data-open="Zwiń szczegóły">Pokaż szczegóły</button>
+        </div>
+        <ul class="lines step__bd">
+          <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Wpisujesz powierzchnię pola, a&nbsp;terminal wylicza, ile cieczy wlać. Gdy zbiornik nie mieści całości, dzieli ją na partie. Napełnianie zatrzymuje się samo. Możesz też napełniać w&nbsp;dwóch etapach, z&nbsp;przerwą na wlanie środka.</span></li>
+          <li><span class="tag tag--up">Od FLOW</span><span>Receptura w&nbsp;l/ha albo kg/ha i&nbsp;baza środków z&nbsp;numerem zezwolenia. Środek trafia jednym dotknięciem do receptury i&nbsp;do ewidencji.</span></li>
+          <li><span class="tag tag--up">Od FLOW</span><span>Wskaźnik Delta T: terminal liczy go z&nbsp;temperatury i&nbsp;wilgotności powietrza oraz ostrzega, gdy warunki do oprysku są złe. Przy przekroczeniu limitu wiatru dla środka też ostrzeże.</span></li>
+        </ul>
+      </article>
+
+      <article class="step tgl-host">
+        <div class="step__hd">
+          <div class="hd-row"><span class="snum" aria-hidden="true">3</span><h3>Dawka</h3><div class="where">W&nbsp;polu</div></div>
+          <p class="gain"><span><b class="gv">Od FLOW:</b> nie przeliczasz ciśnienia w&nbsp;głowie przy każdej zmianie prędkości.</span></p>
+          <button class="tgl step__tgl" type="button" aria-expanded="false" data-closed="Pokaż szczegóły" data-open="Zwiń szczegóły">Pokaż szczegóły</button>
+        </div>
+        <div class="step__bd">
+          <div class="versus">
+            <div><span class="tag tag--all">CORE</span><p>Dawkę trzymasz sam: dobierasz dyszę i&nbsp;ciśnienie do prędkości, którą zamierzasz jechać. Terminal pomaga dobrać dyszę ISO do dawki i&nbsp;prędkości oraz pokazuje, czy dysza pracuje przy właściwym ciśnieniu.</p></div>
+            <div><span class="tag tag--up">Od FLOW</span><p>Ustawiasz dawkę w&nbsp;litrach na hektar. Terminal mierzy prędkość oraz przepływ i&nbsp;sam ustawia zawór regulacyjny. Dawka się zgadza, czy zwolnisz na uwrociu, czy przyspieszysz na prostej.</p></div>
+          </div>
+          <ul class="lines">
+            <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Oprysk od pierwszego metra, gdy ruszasz z&nbsp;miejsca (funkcja Jump Start). Trzy nastawy szybkie R1–R3 i&nbsp;korekta dawki w&nbsp;czasie jazdy.</span></li>
+            <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Utrzymanie klasy kropli: bardzo grubej (VC), grubej (C), średniej (M) albo drobnej (F). Grubsza kropla, gdy jest ryzyko znoszenia.</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="step tgl-host">
+        <div class="step__hd">
+          <div class="hd-row"><span class="snum" aria-hidden="true">4</span><h3>Przejazdy i&nbsp;uwrocia</h3><div class="where">Na polu</div></div>
+          <p class="gain"><span><b class="gv">Od TRACE:</b> prowadzenie po pasach; <b class="gv">od AUTO:</b> sekcje zamykają się same. Mniej podwójnego oprysku na uwrociach i&nbsp;klinach. Nakładka, czyli miejsce opryskane dwa razy, oznacza przedawkowanie środka.</span></p>
+          <button class="tgl step__tgl" type="button" aria-expanded="false" data-closed="Pokaż szczegóły" data-open="Zwiń szczegóły">Pokaż szczegóły</button>
+        </div>
+        <div class="step__bd">
+          <ul class="lines">
+            <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Duży przycisk ZATRZYMAJ OPRYSK zamyka naraz zawór główny i&nbsp;wszystkie sekcje. Na klinach pola zamykasz kolejne sekcje od lewej albo prawej krawędzi belki przyciskami L− / L+ i&nbsp;−R / +R, a&nbsp;dysze graniczne pomagają przy miedzy, rowie i&nbsp;strefie buforowej.</span></li>
+            <li><span class="tag tag--up">Od TRACE</span><span>Jedziesz według linii prowadzenia (z&nbsp;listwą naprowadzania), a&nbsp;nie na oko: po prostej, po krzywej, po okręgu albo wzdłuż ostatniego przejazdu. Na mapie widać ślad tego, co już jest opryskane, a&nbsp;podwójny oprysk jest zaznaczony na bursztynowo.</span></li>
+            <li><span class="tag tag--up">Od TRACE</span><span>Studnię, oczko wodne czy pasiekę zaznaczasz jako strefę wyłączoną, a&nbsp;kamień albo słup jako przeszkodę. Mapa pokazuje strefę z&nbsp;wyprzedzeniem, a&nbsp;przed przeszkodą terminal ostrzega alarmem. W&nbsp;TRACE sekcje nad strefą zamykasz sam&nbsp;– samoczynnie robi to dopiero AUTO.</span></li>
+            <li><span class="tag tag--up">Od AUTO</span><span>Sekcje zamykają się same nad tym, co już jest opryskane, przy granicy pola i&nbsp;w&nbsp;strefach wyłączonych, a&nbsp;nad nieopryskaną powierzchnią znów się otwierają. Terminal uwzględnia czas reakcji zaworów i&nbsp;wysyła polecenie z&nbsp;wyprzedzeniem&nbsp;– przy 8&nbsp;km/h i&nbsp;350&nbsp;ms to około 0,8&nbsp;m.</span></li>
+            <li><span class="tag tag--up">Od AUTO</span><span>Przy słabym sygnale GNSS, za małej prędkości albo braku łączności automat się wstrzymuje (stan HOLD) i&nbsp;podaje powód. Licznik pokazuje, ile cieczy zaoszczędziły automatyczne sekcje.</span></li>
+          </ul>
+          <figure class="shot">
+            <picture><source type="image/webp" srcset="assets/screens/detal-glowny-panel-sekcji_848x224.webp"><img src="assets/screens/detal-glowny-panel-sekcji_848x224.jpg" width="848" height="224" loading="lazy" alt="Panel sekcji oprysku na ekranie terminala: przyciski klina L minus, L plus, plus R, minus R, przełącznik AUTO i RĘCZNIE, dysze graniczne, korekta dawki minus 10, 100 i plus 10 procent, nastawy R1 200, R2 250, R3 300 oraz WSZYSTKIE ON i WSZYSTKIE OFF"></picture>
+            <figcaption>Panel sekcji na ekranie GŁÓWNYM. Przełącznik AUTO / RĘCZNIE dotyczy wersji AUTO.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="step tgl-host">
+        <div class="step__hd">
+          <div class="hd-row"><span class="snum" aria-hidden="true">5</span><h3>Dolewka i&nbsp;przerwa</h3><div class="where">W&nbsp;połowie pola</div></div>
+          <p class="gain"><span><b class="gv">Od TRACE:</b> po dolewce wracasz dokładnie do miejsca, w&nbsp;którym zabieg został przerwany&nbsp;– także następnego dnia.</span></p>
+          <button class="tgl step__tgl" type="button" aria-expanded="false" data-closed="Pokaż szczegóły" data-open="Zwiń szczegóły">Pokaż szczegóły</button>
+        </div>
+        <ul class="lines step__bd">
+          <li><span class="tag tag--up">Od FLOW</span><span>Zabieg wstrzymujesz z&nbsp;podaniem powodu&nbsp;– wiatr, deszcz, awaria, koniec dnia&nbsp;– i&nbsp;wznawiasz później.</span></li>
+          <li><span class="tag tag--up">Od TRACE</span><span>Punkt powrotu: po dolewce strzałka i&nbsp;odległość prowadzą do miejsca przerwania. Zabieg wznawiasz od tego miejsca razem z&nbsp;mapą.</span></li>
+          <li><span class="tag tag--up">Od TRACE</span><span>Pole z&nbsp;granicą, liniami, strefami i&nbsp;przeszkodami zapisujesz raz. Po wjeździe na znane pole terminal sam proponuje jego wczytanie.</span></li>
+        </ul>
+      </article>
+
+      <article class="step tgl-host">
+        <div class="step__hd">
+          <div class="hd-row"><span class="snum" aria-hidden="true">6</span><h3>Po zabiegu</h3><div class="where">Ewidencja i&nbsp;mycie</div></div>
+          <p class="gain"><span><b class="gv">Od FLOW:</b> ewidencja prawie gotowa zaraz po zabiegu, mniej przepisywania do zeszytu. W&nbsp;CORE ewidencję prowadzisz poza terminalem.</span></p>
+          <button class="tgl step__tgl" type="button" aria-expanded="false" data-closed="Pokaż szczegóły" data-open="Zwiń szczegóły">Pokaż szczegóły</button>
+        </div>
+        <ul class="lines step__bd">
+          <li><span class="tag tag--up">Od FLOW</span><span>Raport pracy: opryskane hektary, zużyte litry, czas, średnia dawka i&nbsp;prędkość, wydajność w&nbsp;ha/h.</span></li>
+          <li><span class="tag tag--up">Od FLOW</span><span>Metryka zabiegu do ewidencji ŚOR. Hektary, litry i&nbsp;czasy dopisują się same. Uzupełniasz dane operatora i&nbsp;numer jego uprawnień, uprawę, agrofaga i&nbsp;do trzech środków z&nbsp;dawkami i&nbsp;numerami zezwoleń. Pogodę terminal pobierze albo wpiszesz ją ręcznie. Na koniec naciskasz „Drukuj ewidencję (PDF)”. Od TRACE wydruk ma też mapę pokrycia.</span></li>
+          <li><span class="tag tag--up">Od FLOW</span><span>Pryskasz usługowo? Hektary i&nbsp;litry każdego pola i&nbsp;zleceniodawcy terminal liczy osobno.</span></li>
+          <li class="all"><span class="dash" aria-hidden="true"></span><span><span class="sr">Każda wersja: </span>Mycie jednym przyciskiem: przepłukanie belki i&nbsp;przewodów (BoomFlush), szybkie płukanie całego układu (FastFlush) albo kilka płukań mniejszymi porcjami (MultiRinse).</span></li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 DOBÓR WERSJI ================= -->
+<section class="sec" id="dobor" aria-labelledby="h-dobor">
+  <div class="wrap">
+    <p class="lbl"><span class="no">03</span>Dobór wersji</p>
+    <h2 class="h2" id="h-dobor"><span class="k">Która wersja</span><span class="r">jest dla Ciebie?</span></h2>
+    <p class="intro">Odpowiedz „tak” albo „nie” na osiem pytań o&nbsp;Twoją pracę. Wynik to najprostsza wersja, która ma wszystkie funkcje z&nbsp;pytań, na które odpowiesz „tak”.</p>
+
+    <form class="quiz" id="quiz" onsubmit="return false">
+      <div class="qs">
+        <fieldset class="q" data-lvl="1" data-why="dawka l/ha trzymana automatycznie" data-need="przepływomierz i zawór regulacyjny">
+          <legend><span class="qn">1.</span>Chcesz, żeby terminal sam trzymał dawkę l/ha, gdy zwalniasz albo przyspieszasz?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q1" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q1" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– od wersji FLOW. Na maszynie potrzebne: przepływomierz i&nbsp;zawór regulacyjny.</p>
+        </fieldset>
+        <fieldset class="q" data-lvl="1" data-why="raport i ewidencja zabiegów ochrony roślin">
+          <legend><span class="qn">2.</span>Chcesz mieć raport i&nbsp;ewidencję zabiegów ochrony roślin prawie gotowe zaraz po oprysku?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q2" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q2" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– od wersji FLOW.</p>
+        </fieldset>
+        <fieldset class="q" data-lvl="1" data-why="osobne liczniki pól i zleceniodawców">
+          <legend><span class="qn">3.</span>Pryskasz usługowo u&nbsp;sąsiadów i&nbsp;liczysz im hektary?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q3" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q3" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– od wersji FLOW: osobne liczniki pól i&nbsp;zleceniodawców.</p>
+        </fieldset>
+        <fieldset class="q" data-lvl="2" data-why="prowadzenie po pasach i mapa pokrycia" data-need="odbiornik GNSS (jeśli maszyna jeszcze go nie ma)">
+          <legend><span class="qn">4.</span>Trudno Ci wypatrzyć ślad poprzedniego przejazdu?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q4" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q4" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– od wersji TRACE: prowadzenie po pasach i&nbsp;mapa tego, co już jest opryskane. Potrzebny odbiornik GNSS.</p>
+        </fieldset>
+        <fieldset class="q" data-lvl="2" data-why="strefy wyłączone i przeszkody na mapie" data-need="odbiornik GNSS (jeśli maszyna jeszcze go nie ma)">
+          <legend><span class="qn">5.</span>Masz na polach studnie, oczka wodne, słupy albo kamienie, które trzeba omijać?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q5" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q5" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– od wersji TRACE: strefy i&nbsp;przeszkody na mapie, sekcje nad strefą zamykasz sam. Żeby zamykały się same&nbsp;– AUTO.</p>
+        </fieldset>
+        <fieldset class="q" data-lvl="3" data-why="sekcje zamykane automatycznie na uwrociach i klinach" data-need="odbiornik GNSS (jeśli maszyna jeszcze go nie ma)">
+          <legend><span class="qn">6.</span>Chcesz, żeby na uwrociach i&nbsp;klinach sekcje zamykały się same?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q6" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q6" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– wersja AUTO. Potrzebny odbiornik GNSS.</p>
+        </fieldset>
+        <fieldset class="q" data-lvl="3" data-why="hydraulika belki z ekranu" data-need="elektrozawory hydrauliki podłączone do sterownika">
+          <legend><span class="qn">7.</span>Chcesz rozkładać, składać i&nbsp;podnosić belkę z&nbsp;ekranu, a&nbsp;nie dźwigniami ciągnika?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q7" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q7" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– wersja AUTO. Na maszynie potrzebne elektrozawory hydrauliki.</p>
+        </fieldset>
+        <fieldset class="q" data-lvl="4" data-why="profile maszyn – kilka opryskiwaczy na jednym ciągniku">
+          <legend><span class="qn">8.</span>Jeden ciągnik pracuje u&nbsp;Ciebie z&nbsp;kilkoma opryskiwaczami?</legend>
+          <div class="opts"><label class="opt"><input type="radio" name="q8" value="tak"><span>Tak</span></label><label class="opt"><input type="radio" name="q8" value="nie"><span>Nie</span></label></div>
+          <p class="hint">Tak&nbsp;– wersja OEM, czyli wersja pełna: profile maszyn przełączane jednym dotknięciem.</p>
+        </fieldset>
+        <a class="res-mini" href="#wynik" id="res-mini">Wynik: <b id="res-mini-v">—</b><span id="res-mini-s">odpowiedz na pytania</span></a>
+      </div>
+
+      <aside class="res" id="wynik" aria-labelledby="res-l">
+        <span class="res__l" id="res-l">Wynik doboru</span>
+        <div aria-live="polite">
+          <div class="res__name is-empty" id="res-name">Brak wyniku</div>
+          <div class="res__sub" id="res-sub">Odpowiedz na pytania</div>
+          <p class="res__txt" id="res-txt">Wynik pojawi się po pierwszej odpowiedzi. Jeśli wszędzie odpowiesz „nie”, wystarczy CORE: sterujesz sekcjami i&nbsp;zaworem głównym z&nbsp;kabiny, a&nbsp;dawkę utrzymujesz sam.</p>
+        </div>
+        <noscript><p class="muted">Bez JavaScriptu: wybierz najwyższą wersję z&nbsp;podpowiedzi przy pytaniach, na które odpowiadasz „tak”.</p></noscript>
+        <div id="res-why-box" hidden>
+          <h3>Co jest dla Ciebie ważne</h3>
+          <ul id="res-why"></ul>
+        </div>
+        <div id="res-need-box" hidden>
+          <h3>Do wybranych funkcji na maszynie potrzebne</h3>
+          <ul id="res-need"></ul>
+        </div>
+        <p class="muted" id="res-note">Część z&nbsp;tego może już być na Twojej maszynie. Wyższą wersję uruchamia się na tym samym terminalu i&nbsp;sterowniku.</p>
+        <a class="btn btn--red" id="res-cta" href="#kontakt">Zapytaj o&nbsp;SprayPilot</a>
+        <div class="res__count"><span id="res-count">Odpowiedzi: 0 z&nbsp;8</span><button type="reset" class="linkbtn" id="res-reset">Wyczyść odpowiedzi</button></div>
+      </aside>
+    </form>
+  </div>
+</section>
+
+<!-- ================= 04 WERSJE ================= -->
+<section class="sec sec--panel wm-host" id="wersje" aria-labelledby="h-wersje">
+  <svg class="wm" viewBox="0 0 79.744 80.935" aria-hidden="true" focusable="false"><use href="#sygnet" fill="currentColor"/></svg>
+  <div class="wrap">
+    <p class="lbl"><span class="no">04</span>Wersje programu</p>
+    <h2 class="h2" id="h-wersje"><span class="k">Pięć wersji.</span><span class="r">Jeden sterownik.</span></h2>
+    <p class="intro">Program terminala występuje w&nbsp;pięciu wersjach&nbsp;– od najprostszej CORE do pełnej OEM, z&nbsp;profilami maszyn. Różni się wyłącznie to, co terminal pokazuje na ekranie i&nbsp;co potrafi policzyć za operatora. Każda kolejna wersja ma wszystko z&nbsp;poprzedniej.</p>
+    <div class="lead-quote"><p>Sterownik na maszynie jest we wszystkich wersjach ten sam. Przejście na wyższą wersję nie wymaga wymiany żadnej części.</p><p class="lead-quote__sub">Wyższe wersje mogą wymagać dołożenia podzespołów na maszynie: przepływomierza, odbiornika GNSS albo elektrozaworów hydrauliki.</p></div>
+
+    <ol class="stairs" aria-label="Wersje programu od najprostszej do pełnej">
+      <li class="st tgl-host" style="--i:0" data-v="CORE" id="v-core">
+        <span class="st__pick">Twój wynik</span>
+        <div class="st__top"><span class="st__name">CORE</span><span class="st__tabs">4&nbsp;zakładki</span><span class="st__sub">Sterowanie sekcjami przy stałym ciśnieniu</span><button class="tgl st__tgl" type="button" aria-expanded="false" data-closed="Co umie ↓" data-open="Zwiń ↑">Co umie ↓</button></div>
+        <div class="st__body">
+          <div class="st__main">
+            <p>Otwiera i&nbsp;zamyka zawór główny i&nbsp;sekcje&nbsp;– od trzech do trzynastu. Włącza oświetlenie robocze i&nbsp;drogowe. Ma tryb transportowy, alarmy i&nbsp;wyłączenie awaryjne.</p>
+            <p>Dawkę utrzymujesz sam: dobierasz dyszę i&nbsp;ciśnienie do prędkości jazdy.</p>
+          </div>
+          <div class="st__side">
+            <p class="st__need"><b>Na maszynie</b>zawór sekcyjny przy każdej ustawionej sekcji</p>
+            <p class="st__no"><b>Jeszcze nie umie</b>Nie trzyma dawki automatycznie. Nie ma mapy pola ani raportu z&nbsp;zabiegu.</p>
+          </div>
+        </div>
+      </li>
+      <li class="st tgl-host" style="--i:1" data-v="FLOW" id="v-flow">
+        <span class="st__pick">Twój wynik</span>
+        <div class="st__top"><span class="st__name">FLOW</span><span class="st__tabs">6&nbsp;zakładek</span><span class="st__sub">Regulacja dawki l/ha z&nbsp;przepływomierzem</span><button class="tgl st__tgl" type="button" aria-expanded="false" data-closed="Co umie ↓" data-open="Zwiń ↑">Co umie ↓</button></div>
+        <div class="st__body">
+          <div class="st__main">
+            <p class="plus">Wszystko z&nbsp;CORE, a&nbsp;do&nbsp;tego:</p>
+            <p>Terminal sam trzyma dawkę w&nbsp;litrach na hektar, czy zwolnisz na uwrociu, czy przyspieszysz na prostej. Raport z&nbsp;zabiegu, ewidencja, historia zabiegów i&nbsp;liczniki. Kalibracje i&nbsp;test każdego wyjścia.</p>
+          </div>
+          <div class="st__side">
+            <p class="st__need"><b>Na maszynie</b>przepływomierz i&nbsp;zawór regulacyjny</p>
+            <p class="st__no"><b>Jeszcze nie umie</b>Nie pokazuje mapy pola. Sekcje zamykasz sam. Hydrauliką sterujesz dźwigniami ciągnika.</p>
+          </div>
+        </div>
+      </li>
+      <li class="st tgl-host" style="--i:2" data-v="TRACE" id="v-trace">
+        <span class="st__pick">Twój wynik</span>
+        <div class="st__top"><span class="st__name">TRACE</span><span class="st__tabs">7&nbsp;zakładek</span><span class="st__sub">GNSS, ślad przejazdów i&nbsp;pokrycie pola</span><button class="tgl st__tgl" type="button" aria-expanded="false" data-closed="Co umie ↓" data-open="Zwiń ↑">Co umie ↓</button></div>
+        <div class="st__body">
+          <div class="st__main">
+            <p class="plus">Wszystko z&nbsp;FLOW, a&nbsp;do&nbsp;tego:</p>
+            <p>Mapa pola. Widzisz ślad tego, co już jest opryskane, jedziesz według linii prowadzenia, a&nbsp;nie na oko, zapisujesz granicę pola, objeżdżając je, i&nbsp;zaznaczasz miejsca wyłączone z&nbsp;oprysku oraz przeszkody.</p>
+          </div>
+          <div class="st__side">
+            <p class="st__need"><b>Na maszynie</b>odbiornik GNSS (jeśli maszyna jeszcze go nie ma)</p>
+            <p class="st__no"><b>Jeszcze nie umie</b>Sekcje nad opryskanym miejscem i&nbsp;nad strefami wyłączonymi nadal zamykasz sam. Hydrauliką sterujesz dźwigniami ciągnika.</p>
+          </div>
+        </div>
+      </li>
+      <li class="st tgl-host" style="--i:3" data-v="AUTO" id="v-auto">
+        <span class="st__pick">Twój wynik</span>
+        <div class="st__top"><span class="st__name">AUTO</span><span class="st__tabs">7&nbsp;zakładek</span><span class="st__sub">Hydraulika belki i&nbsp;sekcje automatyczne</span><button class="tgl st__tgl" type="button" aria-expanded="false" data-closed="Co umie ↓" data-open="Zwiń ↑">Co umie ↓</button></div>
+        <div class="st__body">
+          <div class="st__main">
+            <p class="plus">Wszystko z&nbsp;TRACE, a&nbsp;do&nbsp;tego:</p>
+            <p>Sekcje zamykają się same nad tym, co już jest opryskane, przy granicy pola i&nbsp;w&nbsp;strefach wyłączonych. Hydraulika belki z&nbsp;ekranu: podnoszenie, składanie skrzydeł, przechył, blokada wahań. Powyżej bezpiecznej prędkości belka się nie poruszy.</p>
+          </div>
+          <div class="st__side">
+            <p class="st__need"><b>Na maszynie</b>do sterowania belką: elektrozawory hydrauliki podłączone do sterownika</p>
+            <p class="st__no"><b>Jeszcze nie umie</b>Nie ma biblioteki profili maszyn.</p>
+          </div>
+        </div>
+      </li>
+      <li class="st tgl-host" style="--i:4" data-v="OEM" id="v-oem">
+        <span class="st__pick">Twój wynik</span>
+        <div class="st__top"><span class="st__name">OEM</span><span class="st__tabs">7&nbsp;zakładek</span><span class="st__sub">Wersja pełna z&nbsp;profilami maszyn</span><button class="tgl st__tgl" type="button" aria-expanded="false" data-closed="Co umie ↓" data-open="Zwiń ↑">Co umie ↓</button></div>
+        <div class="st__body">
+          <div class="st__main">
+            <p class="plus">Wszystko z&nbsp;AUTO, a&nbsp;do&nbsp;tego:</p>
+            <p>Profile maszyn. Komplet nastaw zapisujesz pod nazwą i&nbsp;przełączasz jednym dotknięciem, gdy ten sam ciągnik obsługuje kilka opryskiwaczy.</p>
+          </div>
+          <div class="st__side">
+            <p class="st__no"><b>Wersja pełna</b>Najwyższa wersja&nbsp;– ma wszystkie funkcje programu.</p>
+          </div>
+        </div>
+      </li>
+    </ol>
+
+    <div class="under">
+      <div class="note note--info"><p><b>Jaką wersję masz teraz?</b> Wersję zainstalowaną w&nbsp;Twoim terminalu odczytasz w&nbsp;zakładce URZĄDZENIE. Podaj ją przy pytaniu o&nbsp;rozszerzenie.</p></div>
+      <div class="note note--ok"><p><b>Zacznij od CORE, rozbuduj później.</b> Wyższą wersję uruchamia się na tym samym terminalu i&nbsp;tym samym sterowniku <span class="nw">JM-SprayBox.</span> Co trzeba dołożyć na maszynie i&nbsp;na jakich warunkach podniesiesz wersję, potwierdza dealer <span class="nw">JAR-MET.</span></p></div>
+    </div>
+
+    <details class="cmp" id="zestawienie">
+      <summary><span>Pełne zestawienie: funkcje w&nbsp;wersjach<small>Tabela do porównania, np. przy rozmowie z&nbsp;dealerem</small></span></summary>
+      <div class="cmp__body">
+        <p>Każda wyższa wersja ma wszystko z&nbsp;niższej. „OD” oznacza wersję, od której funkcja działa.</p>
+        <div class="tscroll" role="region" aria-label="Funkcje w wersjach – tabelę można przewinąć w bok" tabindex="0">
+          <table class="matrix">
+          <caption class="sr">Funkcje terminala SprayPilot w&nbsp;wersjach CORE, FLOW, TRACE, AUTO i&nbsp;OEM</caption>
+          <thead><tr><th scope="col">Funkcja</th><th scope="col" class="v">CORE</th><th scope="col" class="v">FLOW</th><th scope="col" class="v">TRACE</th><th scope="col" class="v">AUTO</th><th scope="col" class="v">OEM</th></tr></thead>
+          <tbody>
+          <tr class="grp"><th colspan="6" scope="colgroup">Sterowanie opryskiem i&nbsp;dawką</th></tr>
+          <tr><th scope="row">Zawór główny i&nbsp;od&nbsp;3 do&nbsp;13&nbsp;sekcji, kliny, dysze graniczne, przycisk ZATRZYMAJ OPRYSK</th><td class="y first" data-v="CORE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="FLOW"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Prędkość z&nbsp;odbiornika GNSS albo z&nbsp;czujnika koła; przy dwóch źródłach porównanie wskazań i&nbsp;ostrzeżenie o&nbsp;rozbieżności</th><td class="y first" data-v="CORE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="FLOW"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Biblioteka dysz ISO, sprawdzenie, czy dysza pracuje przy właściwym ciśnieniu dla planowanej prędkości, utrzymanie klasy kropli, oprysk od pierwszego metra</th><td class="y first" data-v="CORE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="FLOW"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Automatyczne utrzymanie dawki l/ha, samoczynne dostrojenie regulacji dawki</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="y first" data-v="FLOW"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Mapy zmiennego dawkowania z&nbsp;pliku GeoJSON albo Shapefile</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="n" data-v="FLOW"><span class="sr">nie</span></td><td class="y first" data-v="TRACE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Sekcje zamykane samoczynnie nad opryskaną powierzchnią, przy granicy pola, na uwrociu i&nbsp;w&nbsp;strefach wyłączonych</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="n" data-v="FLOW"><span class="sr">nie</span></td><td class="n" data-v="TRACE"><span class="sr">nie</span></td><td class="y first" data-v="AUTO"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr class="grp"><th colspan="6" scope="colgroup">Ciecz i&nbsp;zbiornik</th></tr>
+          <tr><th scope="row">Poziom w&nbsp;zbiorniku, napełnianie z&nbsp;automatycznym zatrzymaniem, programy mycia, mieszadło</th><td class="y first" data-v="CORE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="FLOW"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Receptura, baza środków z&nbsp;numerem zezwolenia i&nbsp;limitem wiatru</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="y first" data-v="FLOW"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr class="grp"><th colspan="6" scope="colgroup">Mapa i&nbsp;prowadzenie</th></tr>
+          <tr><th scope="row">Mapa pokrycia, prowadzenie po pasach: po prostej, po krzywej, po okręgu albo wzdłuż ostatniego przejazdu</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="n" data-v="FLOW"><span class="sr">nie</span></td><td class="y first" data-v="TRACE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Granica pola, strefy wyłączone, przeszkody, punkt powrotu, biblioteka pól z&nbsp;granicą, liniami i&nbsp;strefami</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="n" data-v="FLOW"><span class="sr">nie</span></td><td class="y first" data-v="TRACE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr class="grp"><th colspan="6" scope="colgroup">Raporty i&nbsp;ewidencja</th></tr>
+          <tr><th scope="row">Raport pracy, metryka zabiegu (ewidencja ŚOR), Delta T, wydruk ewidencji do PDF, historia i&nbsp;liczniki</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="y first" data-v="FLOW"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Ewidencja PDF z&nbsp;mapą pokrycia, eksport mapy wykonania (GeoJSON, KML)</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="n" data-v="FLOW"><span class="sr">nie</span></td><td class="y first" data-v="TRACE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr class="grp"><th colspan="6" scope="colgroup">Maszyna i&nbsp;diagnostyka</th></tr>
+          <tr><th scope="row">Oświetlenie robocze i&nbsp;drogowe, tryb transportowy, wyłączenie awaryjne SAFE, PIN, zapis ustawień do pliku</th><td class="y first" data-v="CORE"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="FLOW"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Kontrole stanu maszyny, test wyjść z&nbsp;pomiarem prądu, test równomierności wydatku i&nbsp;zużycia dysz, kalibracje</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="y first" data-v="FLOW"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="TRACE"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="AUTO"><i aria-hidden="true"></i><span class="sr">tak</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Hydraulika belki z&nbsp;terminala: podnoszenie, skrzydła, przechył, blokada wahań</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="n" data-v="FLOW"><span class="sr">nie</span></td><td class="n" data-v="TRACE"><span class="sr">nie</span></td><td class="y first" data-v="AUTO"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td><td class="y" data-v="OEM"><i aria-hidden="true"></i><span class="sr">tak</span></td></tr>
+          <tr><th scope="row">Profile maszyn&nbsp;– kilka opryskiwaczy na jednym ciągniku</th><td class="n" data-v="CORE"><span class="sr">nie</span></td><td class="n" data-v="FLOW"><span class="sr">nie</span></td><td class="n" data-v="TRACE"><span class="sr">nie</span></td><td class="n" data-v="AUTO"><span class="sr">nie</span></td><td class="y first" data-v="OEM"><i aria-hidden="true">OD</i><span class="sr">tak, od tej wersji</span></td></tr>
+          <tr class="tabs-row"><th scope="row">Zakładki na ekranie</th><td data-v="CORE">4</td><td data-v="FLOW">6</td><td data-v="TRACE">7</td><td data-v="AUTO">7</td><td data-v="OEM">7</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ================= 05 EKRAN ================= -->
+<section class="sec dark" id="ekran" aria-labelledby="h-ekran">
+  <div class="wrap">
+    <img class="dark__logo" src="assets/logo/spraypilot-logo-na-ciemne.svg" width="425" height="76" alt="SprayPilot – Sprayer Control" loading="lazy">
+    <p class="lbl"><span class="no">05</span>Ekran</p>
+    <h2 class="h2" id="h-ekran"><span class="k">Tak wygląda</span><span class="r">terminal w&nbsp;kabinie</span></h2>
+    <p class="intro">Terminal to aplikacja przeglądarkowa na ekranie dotykowym w&nbsp;kabinie&nbsp;– w&nbsp;polu pracuje bez internetu.</p>
+    <p class="src-note">Zrzuty ekranu z&nbsp;instrukcji obsługi, wydanie 3, sierpień 2026.</p>
+
+    <div class="screen">
+      <figure class="screen__fig">
+        <p class="swipe" aria-hidden="true">Dotknij zrzutu, żeby go powiększyć</p>
+        <a class="screen__img" href="assets/screens/ekran-oprysk-sterowanie-dawka_1300x873.jpg" aria-label="Zakładka OPRYSK – otwórz zrzut ekranu w pełnym rozmiarze">
+          <picture><source type="image/webp" srcset="assets/screens/ekran-oprysk-sterowanie-dawka_1300x873.webp"><img src="assets/screens/ekran-oprysk-sterowanie-dawka_1300x873.jpg" width="1300" height="873" loading="lazy" alt="Ekran terminala SprayPilot, zakładka OPRYSK: dawka 250 litrów na hektar, ciśnienie 3,2 bara, prędkość 9,6 km/h, sekcje 7 z 7, korekta dawki R1 200, R2 250, R3 300 i plus minus 10 procent, wybór klasy kropli"></picture>
+          <span class="mk" style="left:10.6%;top:56.4%" aria-hidden="true">1</span>
+          <span class="mk" style="left:33.6%;top:45.8%" aria-hidden="true">2</span>
+          <span class="mk" style="left:54.3%;top:45.8%" aria-hidden="true">3</span>
+          <span class="mk" style="left:74.6%;top:45.8%" aria-hidden="true">4</span>
+          <span class="mk" style="left:95.6%;top:45.8%" aria-hidden="true">5</span>
+          <span class="mk" style="left:42.8%;top:67.2%" aria-hidden="true">6</span>
+          <span class="mk" style="left:50.4%;top:89.2%" aria-hidden="true">7</span>
+        </a>
+        <figcaption><b>Zakładka OPRYSK.</b> „Pełne sterowanie opryskiem, gdy trzeba zejść głębiej niż na ekranie GŁÓWNYM.” Widok wersji z&nbsp;pełnym zestawem zakładek.</figcaption>
+      </figure>
+      <div class="keys-host tgl-host">
+      <ol class="keys" aria-label="Opis elementów ekranu OPRYSK">
+        <li><span class="dot" aria-hidden="true">1</span><span><b>Zakładki.</b> Tylko te, które ma Twoja wersja (na zrzucie komplet 7).</span></li>
+        <li><span class="dot" aria-hidden="true">2</span><span><b>Dawka</b> w&nbsp;litrach na hektar. Od FLOW terminal pokazuje też dawkę rzeczywistą i&nbsp;odchyłkę od zadanej.</span></li>
+        <li><span class="dot" aria-hidden="true">3</span><span><b>Ciśnienie</b> w&nbsp;barach.</span></li>
+        <li><span class="dot" aria-hidden="true">4</span><span><b>Prędkość jazdy</b> z&nbsp;odbiornika GNSS albo z&nbsp;czujnika koła. Przy dwóch źródłach terminal porównuje wskazania i&nbsp;ostrzega o&nbsp;rozbieżności.</span></li>
+        <li><span class="dot" aria-hidden="true">5</span><span><b>Sekcje:</b> ile jest otwartych. Tu siedem z&nbsp;siedmiu.</span></li>
+        <li><span class="dot" aria-hidden="true">6</span><span><b>Korekta dawki:</b> trzy nastawy szybkie R1–R3 i&nbsp;zmiana w&nbsp;czasie jazdy o&nbsp;ustawiony krok.</span></li>
+        <li><span class="dot" aria-hidden="true">7</span><span><b>Kropla:</b> utrzymanie klasy kropli&nbsp;– od bardzo grubej (VC) po drobną (F). Niżej prędkość testowa do próby czystą wodą na postoju.</span></li>
+      </ol>
+      <button class="tgl tgl--dark keys__tgl" type="button" aria-expanded="false" data-closed="Opis wszystkich punktów ↓" data-open="Zwiń opis ↑">Opis wszystkich punktów ↓</button>
+      </div>
+    </div>
+
+    <div class="thumbs">
+      <figure class="thumb">
+        <a href="assets/screens/ekran-glowny-praca_1300x873.jpg"><picture><source type="image/webp" srcset="assets/screens/ekran-glowny-praca_1300x873.webp"><img src="assets/screens/ekran-glowny-praca_1300x873.jpg" width="1300" height="873" loading="lazy" alt="Ekran GŁÓWNY terminala: ciśnienie 3,2 bara, poziom cieczy 1200 litrów, panel sekcji oprysku, prędkość 9,6 km/h i duży czerwony przycisk ZATRZYMAJ OPRYSK"></picture></a>
+        <figcaption><b>GŁÓWNY <span class="tag tag--all">Każda wersja</span></b>Ekran pracy bieżącej&nbsp;– na niego operator patrzy przez cały zabieg. Ciśnienie, poziom cieczy, sekcje, prędkość i&nbsp;duży przycisk ZATRZYMAJ OPRYSK. Przełącznik AUTO / RĘCZNIE widoczny na zrzucie dotyczy wersji AUTO.</figcaption>
+      </figure>
+      <figure class="thumb">
+        <a href="assets/screens/ekran-mapa-pokrycie-prowadzenie_1300x873.jpg"><picture><source type="image/webp" srcset="assets/screens/ekran-mapa-pokrycie-prowadzenie_1300x873.webp"><img src="assets/screens/ekran-mapa-pokrycie-prowadzenie_1300x873.jpg" width="1300" height="873" loading="lazy" alt="Ekran MAPA terminala: panele pokrycia i zabiegu, granicy pola oraz prowadzenia z szerokością roboczą 21 metrów, numerem przejazdu i liczbą satelitów"></picture></a>
+        <figcaption><b>MAPA <span class="tag tag--up">Od TRACE</span></b><q>Pole widziane z&nbsp;góry: gdzie już byłeś, gdzie jedziesz i&nbsp;gdzie opryskiwać nie wolno.</q></figcaption>
+      </figure>
+      <figure class="thumb">
+        <a href="assets/screens/ekran-terminal-raport-ewidencja-sor_1300x873.jpg"><picture><source type="image/webp" srcset="assets/screens/ekran-terminal-raport-ewidencja-sor_1300x873.webp"><img src="assets/screens/ekran-terminal-raport-ewidencja-sor_1300x873.jpg" width="1300" height="873" loading="lazy" alt="Ekran TERMINAL: raport pracy z przyciskami zakończenia, wstrzymania i eksportu zabiegu oraz formularz metryki zabiegu do ewidencji ŚOR"></picture></a>
+        <figcaption><b>TERMINAL <span class="tag tag--up">Od FLOW</span></b><q>Wszystko, co zostaje po zabiegu&nbsp;– do dokumentacji i&nbsp;do rozliczenia.</q> Zakładka z&nbsp;raportami i&nbsp;ewidencją. Eksport mapy widoczny na zrzucie jest od TRACE.</figcaption>
+      </figure>
+    </div>
+
+    <div class="tabs tgl-host">
+      <div>
+        <h3>Widzisz tylko to, co masz</h3>
+        <blockquote><p>„Zakładka niedostępna w&nbsp;wersji nie jest wyszarzona&nbsp;– jej przycisk jest ukryty, więc na pasku nawigacji w&nbsp;ogóle się nie pojawia.”</p></blockquote>
+        <p class="more">Po przejściu na wyższą wersję na tym samym terminalu dochodzą kolejne zakładki.</p>
+        <button class="tgl tgl--dark" type="button" aria-expanded="false" data-closed="Zakładki w wersjach ↓" data-open="Zwiń ↑">Zakładki w&nbsp;wersjach ↓</button>
+        <ul class="tabdesc">
+          <li><b>OŚWIETLENIE</b>Najprostszy ekran w&nbsp;terminalu. Trzy przyciski i&nbsp;nic więcej.</li>
+          <li><b>URZĄDZENIE</b>Konfiguracja maszyny. Ustawiana raz po zakupie i&nbsp;przy przezbrojeniu.</li>
+          <li><b>DIAGNOSTYKA</b>Kalibracje i&nbsp;sprawdzanie, czy maszyna odpowiada tak, jak powinna. Od FLOW.</li>
+        </ul>
+      </div>
+      <div class="tabrows" role="table" aria-label="Zakładki terminala w poszczególnych wersjach">
+        <div class="tabrow" role="row"><b role="rowheader">CORE</b><span role="cell"><i class="pill">GŁÓWNY</i><i class="pill">OPRYSK</i><i class="pill">OŚWIETLENIE</i><i class="pill">URZĄDZENIE</i></span></div>
+        <div class="tabrow" role="row"><b role="rowheader">FLOW</b><span role="cell"><i class="pill">GŁÓWNY</i><i class="pill">OPRYSK</i><i class="pill">OŚWIETLENIE</i><i class="pill">URZĄDZENIE</i><i class="pill new">TERMINAL</i><i class="pill new">DIAGNOSTYKA</i></span></div>
+        <div class="tabrow" role="row"><b role="rowheader">TRACE</b><span role="cell"><i class="pill">GŁÓWNY</i><i class="pill">OPRYSK</i><i class="pill">OŚWIETLENIE</i><i class="pill">URZĄDZENIE</i><i class="pill">TERMINAL</i><i class="pill">DIAGNOSTYKA</i><i class="pill new">MAPA</i></span></div>
+        <div class="tabrow" role="row"><b role="rowheader">AUTO</b><span role="cell"><i class="pill">7&nbsp;zakładek&nbsp;– jak w&nbsp;TRACE</i></span></div>
+        <div class="tabrow" role="row"><b role="rowheader">OEM</b><span role="cell"><i class="pill">7&nbsp;zakładek&nbsp;– jak w&nbsp;TRACE</i></span></div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="wersje" class="alt">
+<!-- ================= 06 BEZPIECZEŃSTWO ================= -->
+<section class="sec" id="bezpieczenstwo" aria-labelledby="h-bezp">
   <div class="wrap">
-    <div class="section-head">
-      <div class="eyebrow">Wersje programu</div>
-      <h2>Zacznij od podstaw. Rozszerzaj bez wymiany części.</h2>
-      <p class="lead">Sterownik na maszynie jest we wszystkich wersjach ten sam. Wyższa wersja odblokowuje kolejne funkcje w terminalu.</p>
+    <p class="lbl"><span class="no">06</span>Bezpieczeństwo</p>
+    <h2 class="h2" id="h-bezp"><span class="k">Na drodze nic się</span><span class="r">samo nie otworzy</span></h2>
+    <p class="intro">Wszystko poniżej działa w&nbsp;każdej wersji programu. Wyjątek oznaczyliśmy.</p>
+    <div class="safe-host tgl-host">
+    <div class="safe">
+      <div><h3>SAFE&nbsp;– jeden przycisk</h3><p>Stały przycisk na górnym pasku. Jedno naciśnięcie wyłącza wszystkie wyjścia sterownika: zawór główny i&nbsp;sekcje się zamykają. Oprysku terminal sam nie wznawia.</p></div>
+      <div><h3>Zerwany przewód</h3><p>Przy utracie łączności sterownik sam przechodzi w&nbsp;stan bezpieczny i&nbsp;zamyka zawory, bez udziału operatora. Potem zawór główny trzeba otworzyć świadomie.</p></div>
+      <div><h3>Tryb transportowy</h3><p>Blokuje zawór główny i&nbsp;sekcje. Przypadkowe dotknięcie ekranu na drodze niczego nie otworzy.</p></div>
+      <div><h3>Straż pompy</h3><p>Chroni pompę przed pracą na sucho. Instrukcja zaleca, żeby zostawić ją włączoną.</p></div>
+      <div><h3>PIN właściciela</h3><p>Kod od&nbsp;4 do&nbsp;8&nbsp;cyfr. Pracownik pryska, ale bez kodu nie zmieni liczby sekcji, rodzaju dysz ani progów alarmów.</p></div>
+      <div><h3>Ustawienia zablokowane podczas oprysku</h3><p>Przy otwartym zaworze głównym nikt nie zmieni konfiguracji.</p></div>
+      <div><h3>Alarmy</h3><p>Dzwonek z&nbsp;liczbą niepotwierdzonych pozycji, sygnał dźwiękowy i&nbsp;opis przyczyny. Żółty to ostrzeżenie, czerwony wymaga reakcji.</p></div>
+      <div><h3>Belka podczas jazdy <span class="tag tag--up">Od AUTO</span></h3><p>Ruch belki jest blokowany powyżej bezpiecznej prędkości jazdy. Automatyczne rozkładanie i&nbsp;składanie (sekwencja) działa tylko na postoju i&nbsp;tylko przy wciśniętym przycisku.</p></div>
     </div>
-
-    <div class="ladder">
-      <div class="step"><b>CORE</b><span class="tag">Sekcje</span><p>Zawór główny i sekcje z ekranu. Stałe ciśnienie, dawkę dobierasz dyszą i prędkością.</p></div>
-      <div class="step"><b>FLOW</b><span class="tag">Dawka l/ha</span><p>Przepływomierz i zawór regulacyjny trzymają dawkę niezależnie od prędkości. Raporty z zabiegu.</p></div>
-      <div class="step"><b>TRACE</b><span class="tag">Mapa pola</span><p>Ślad oprysku na mapie, prowadzenie po ścieżkach, granica pola i strefy wyłączone.</p></div>
-      <div class="step hl"><b>AUTO</b><span class="tag">Automat sekcji</span><p>Sekcje zamykają się same nad opryskanym. Hydraulika belki z terminala.</p></div>
-      <div class="step"><b>OEM</b><span class="tag">Wersja pełna</span><p>Wszystko z AUTO plus profile maszyn — kilka opryskiwaczy na jednym ciągniku.</p></div>
+    <button class="tgl safe__tgl" type="button" aria-expanded="false" data-closed="Pokaż wszystkie zabezpieczenia" data-open="Zwiń">Pokaż wszystkie zabezpieczenia</button>
     </div>
+    <div class="notes">
+      <div class="note note--warn"><p><b>Automatyka nie zastępuje operatora.</b> „Terminal jest urządzeniem sterującym, a&nbsp;nie zabezpieczającym życie i&nbsp;zdrowie. Nie zastępuje osłon, zaworów odcinających ani wyłącznika awaryjnego maszyny.” Stan sekcji obserwuj równolegle na ekranie i&nbsp;na maszynie.</p></div>
+      <div class="note note--warn"><p><b>Etykieta środka ma pierwszeństwo.</b> Dawka, karencja i&nbsp;dopuszczalne warunki pogodowe z&nbsp;etykiety są ważniejsze niż każda nastawa w&nbsp;terminalu. Terminal nie zna etykiety i&nbsp;nie sprawdza jej za operatora.</p></div>
+    </div>
+  </div>
+</section>
 
-    <div class="table-scroll">
-      <table class="cmp">
-        <thead><tr><th>Funkcja</th><th>CORE</th><th>FLOW</th><th>TRACE</th><th>AUTO</th><th>OEM</th></tr></thead>
+<!-- ================= 07 MASZYNY JAR-MET ================= -->
+<section id="maszyny" aria-labelledby="h-maszyny">
+  <figure class="band">
+    <picture>
+      <source type="image/webp" srcset="assets/foto/opryskiwacz-przyczepiany-premium_pole-z-ciagnikiem_panorama_1200.webp 1200w, assets/foto/opryskiwacz-przyczepiany-premium_pole-z-ciagnikiem_panorama_1600.webp 1600w, assets/foto/opryskiwacz-przyczepiany-premium_pole-z-ciagnikiem_panorama_2400.webp 2400w" sizes="100vw">
+      <img src="assets/foto/opryskiwacz-przyczepiany-premium_pole-z-ciagnikiem_panorama_1200.jpg" width="1200" height="491" loading="lazy" alt="Opryskiwacz polowy przyczepiany JAR-MET PREMIUM BIANCO LINE z białym zbiornikiem i czerwoną belką za ciągnikiem na łące">
+    </picture>
+    <figcaption><b><span class="nw">JAR-MET</span></b> · opryskiwacz polowy przyczepiany PREMIUM BIANCO LINE</figcaption>
+  </figure>
+  <div class="split split--book">
+    <div class="split__side">
+      <div class="side-in">
+        <p class="lbl"><span class="no">07</span>Maszyny</p>
+        <h2 class="h2" id="h-maszyny"><span class="k">Do opryskiwaczy</span><span class="r"><span class="nw">JAR-MET</span></span></h2>
+        <p>SprayPilot to system sterowania opryskiwaczem <span class="nw">JAR-MET.</span> Za maszynę i&nbsp;jej sterowanie odpowiada ten sam producent. Serwis i&nbsp;rozszerzenie wersji&nbsp;– przez dealera <span class="nw">JAR-MET.</span></p>
+        <ul class="jm" aria-label="JAR-MET w liczbach">
+          <li><b>1991</b><span>rok założenia; od&nbsp;1994&nbsp;r. produkcja w&nbsp;Węgrowie</span></li>
+          <li><b>12&nbsp;000&nbsp;m²</b><span>powierzchni produkcyjnej</span></li>
+          <li><b>6–24&nbsp;m</b><span>szerokości belek opryskiwaczy polowych</span></li>
+          <li><b>200–4000&nbsp;l</b><span>zbiorniki żółte lub białe (BIANCO LINE)</span></li>
+        </ul>
+        <p>Firma zaczynała w&nbsp;Jarnicach. Dziś projektowanie, cięcie, spawanie, malowanie i&nbsp;montaż odbywają się w&nbsp;Węgrowie, a&nbsp;maszyny <span class="nw">JAR-MET</span> trafiają do ponad 30&nbsp;krajów.</p>
+      </div>
+    </div>
+    <div class="split__main">
+      <h3 class="mhead">Linie opryskiwaczy <span class="nw">JAR-MET</span></h3>
+      <div class="lthumbs">
+        <figure>
+          <picture><source type="image/webp" srcset="assets/foto/linia-premium-bianco-line_studio_600.webp"><img src="assets/foto/linia-premium-bianco-line_studio_600.jpg" width="600" height="398" loading="lazy" alt="Opryskiwacz przyczepiany JAR-MET PREMIUM BIANCO LINE, zdjęcie studyjne"></picture>
+          <figcaption>Przyczepiany PREMIUM BIANCO LINE</figcaption>
+        </figure>
+        <figure>
+          <picture><source type="image/webp" srcset="assets/foto/linia-bianco-line-przyczepiany_pole_600.webp"><img src="assets/foto/linia-bianco-line-przyczepiany_pole_600.jpg" width="600" height="312" loading="lazy" alt="Opryskiwacz przyczepiany JAR-MET z białym zbiornikiem BIANCO LINE i złożoną belką za ciągnikiem na polu"></picture>
+          <figcaption>Przyczepiany BIANCO LINE</figcaption>
+        </figure>
+      </div>
+      <div class="lines-host tgl-host">
+      <table class="lines-t">
+        <caption>Typ maszyny ustawiasz w&nbsp;terminalu. Pojemności i&nbsp;szerokości belek według jarmet.pl.</caption>
+        <thead><tr><th scope="col">Linia</th><th scope="col">Zbiornik</th><th scope="col">Belka / nawiew</th></tr></thead>
         <tbody>
-          <tr class="group"><td colspan="6">Podstawa — w każdej wersji</td></tr>
-          <tr><td>Zawór główny i sekcje belki (3–13)</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Oświetlenie robocze i drogowe, mieszadło</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Prędkość z odbiornika GPS albo z czujnika koła</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Napełnianie z auto-stopem, płukanie, programy mycia</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Tryb SAFE, tryb transportowy, straż pompy, PIN</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Kopia ustawień maszyny do pliku</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr class="group"><td colspan="6">Kontrola cieczy</td></tr>
-          <tr><td>Automatyczne utrzymanie dawki l/ha (przepływomierz + zawór regulacyjny)</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Raport z zabiegu, ewidencja ŚOR, historia i liczniki</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Kalibracje i test każdego wyjścia z terminala</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr class="group"><td colspan="6">Mapa i prowadzenie</td></tr>
-          <tr><td>Mapa pokrycia — widać, co już opryskane</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Prowadzenie po ścieżkach (prosta i krzywa AB)</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Granica pola, strefy wyłączone, przeszkody</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr class="group"><td colspan="6">Automatyka</td></tr>
-          <tr><td>Automatyczne zamykanie sekcji nad opryskanym i przy granicy</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Hydraulika belki z terminala, z blokadą w czasie jazdy</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td>Profile maszyn — przełączanie między opryskiwaczami</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+          <tr class="grp"><th colspan="3" scope="colgroup">Polowy zawieszany</th></tr>
+          <tr><th scope="row"><a href="https://jarmet.pl/katalog-kategoria/opryskiwacze/opryskiwacze-polowe-zawieszane/">Z&nbsp;belką rozkładaną ręcznie</a></th><td data-label="Zbiornik">300–1200&nbsp;l</td><td data-label="Belka">6–18&nbsp;m</td></tr>
+          <tr class="more"><th scope="row"><a href="https://jarmet.pl/katalog/opryskiwacze-polowe-zawieszane-hydrauliczne/">Z&nbsp;belką rozkładaną hydraulicznie</a></th><td data-label="Zbiornik">200–1200&nbsp;l</td><td data-label="Belka">10–18&nbsp;m</td></tr>
+          <tr class="more"><th scope="row"><a href="https://jarmet.pl/en/katalog/mounted-sprayers-bianco-line/">BIANCO LINE</a></th><td data-label="Zbiornik">300–1800&nbsp;l</td><td data-label="Belka">8–18&nbsp;m</td></tr>
+          <tr class="grp"><th colspan="3" scope="colgroup">Polowy przyczepiany</th></tr>
+          <tr><th scope="row"><a href="https://jarmet.pl/katalog-kategoria/opryskiwacze/opryskiwacze-polowe-przyczepiane/">Z&nbsp;belką rozkładaną ręcznie</a></th><td data-label="Zbiornik">1200–2500&nbsp;l</td><td data-label="Belka">15–18&nbsp;m</td></tr>
+          <tr class="more"><th scope="row"><a href="https://jarmet.pl/katalog/opryskiwacze-polowe-przyczepiane-hydrauliczne/">Z&nbsp;belką rozkładaną hydraulicznie</a></th><td data-label="Zbiornik">1200–2500&nbsp;l</td><td data-label="Belka">12–21&nbsp;m</td></tr>
+          <tr class="more"><th scope="row"><a href="https://jarmet.pl/produkty/opryskiwacze-polowe-przyczepiane-bianco-line-2/">BIANCO LINE</a></th><td data-label="Zbiornik">1000–2500&nbsp;l</td><td data-label="Belka">12–21&nbsp;m</td></tr>
+          <tr class="more"><th scope="row"><a href="https://jarmet.pl/produkty/opryskiwacze-polowe-przyczepiane-premium/">PREMIUM</a></th><td data-label="Zbiornik">1500–4000&nbsp;l</td><td data-label="Belka">15–24&nbsp;m</td></tr>
+          <tr class="more"><th scope="row"><a href="https://jarmet.pl/en/products/trailed-field-sprayers-premium-bianco-line/">PREMIUM BIANCO LINE</a></th><td data-label="Zbiornik">np. 3000 i&nbsp;4000&nbsp;l</td><td data-label="Belka">np. 24&nbsp;m</td></tr>
+          <tr class="grp"><th colspan="3" scope="colgroup">Sadowniczy</th></tr>
+          <tr><th scope="row"><a href="https://jarmet.pl/katalog/opryskiwacz-sadowniczy/">Sadowniczy zawieszany P226</a></th><td data-label="Zbiornik">300–1200&nbsp;l</td><td class="wr" data-label="Nawiew">wentylator o&nbsp;średnicy 825&nbsp;mm albo kolumna</td></tr>
         </tbody>
       </table>
-    </div>
-
-    <div class="callout">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>
-      <p><b>Rozszerzenie bez śrubokręta.</b> Przejście na wyższą wersję nie wymaga wymiany żadnej części sterownika. FLOW potrzebuje przepływomierza na maszynie, TRACE i AUTO — odbiornika GNSS. Warunki rozszerzenia potwierdza dealer JAR-MET.</p>
-    </div>
-  </div>
-</section>
-
-<section id="funkcje">
-  <div class="wrap">
-    <div class="section-head">
-      <div class="eyebrow">Funkcje</div>
-      <h2>Mniej nakładek, mniej środka, mniej pilnowania.</h2>
-    </div>
-    <div class="features">
-      <div class="feature">
-        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11Z"/></svg></div>
-        <div><h3>Stała dawka przy każdej prędkości</h3><p>Ustawiasz litry na hektar, a terminal sam koryguje zawór regulacyjny, gdy zwalniasz na uwrociu albo przyspieszasz na prostej.</p><span class="from">OD WERSJI FLOW</span></div>
+      <button class="tgl lines__tgl" type="button" aria-expanded="false" data-closed="Pokaż wszystkie linie (9)" data-open="Zwiń listę linii">Pokaż wszystkie linie (9)</button>
       </div>
-      <div class="feature">
-        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg></div>
-        <div><h3>Mapa pola i prowadzenie</h3><p>Ślad oprysku na ekranie, prowadzenie po prostej, krzywej albo wokół pivota. Granicę pola objeżdżasz raz albo wczytujesz z pliku.</p><span class="from">OD WERSJI TRACE</span></div>
-      </div>
-      <div class="feature">
-        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="8" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="8" rx="1"/><rect x="17" y="8" width="4" height="8" rx="1" stroke-dasharray="2 2"/></svg></div>
-        <div><h3>Sekcje zamykają się same</h3><p>Nad pasem już opryskanym, przy granicy pola i w strefach wyłączonych. Terminal uwzględnia czas reakcji zaworów i wysyła komendę z wyprzedzeniem.</p><span class="from">OD WERSJI AUTO</span></div>
-      </div>
-      <div class="feature">
-        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 14h20M6 14l-3-6m15 6 3-6M12 14V6m-3 3 3-3 3 3"/></svg></div>
-        <div><h3>Hydraulika belki z ekranu</h3><p>Podnoszenie, składanie lewego i prawego skrzydła, przechył i blokada wahań. Ruch belki jest zablokowany powyżej bezpiecznej prędkości jazdy.</p><span class="from">OD WERSJI AUTO</span></div>
-      </div>
-      <div class="feature">
-        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div>
-        <div><h3>Raporty i ewidencja zabiegów</h3><p>Raport z zabiegu z mapą pokrycia, ewidencja środków ochrony roślin, historia zabiegów. Eksport do PDF, CSV, GeoJSON i KML.</p><span class="from">OD WERSJI FLOW</span></div>
-      </div>
-      <div class="feature">
-        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <div><h3>Bezpieczeństwo w standardzie</h3><p>Utrata łączności zamyka wszystkie zawory. Przycisk SAFE, tryb transportowy na drogę, straż pompy przy braku cieczy, blokada ustawień kodem PIN.</p><span class="from">KAŻDA WERSJA</span></div>
-      </div>
+      <div class="note note--info" style="margin-top:22px"><p><b>Do Twojego modelu.</b> Dealer <span class="nw">JAR-MET</span> sprawdzi, czy SprayPilot pasuje do Twojego modelu i&nbsp;w&nbsp;jakiej wersji.</p></div>
+      <ul class="mlist" aria-label="Co terminal uwzględnia przy maszynie">
+        <li><b>Zaczep zawieszany albo przyczepiany</b>Typ zaczepu ustawiasz w&nbsp;terminalu, bo maszyna przyczepiana jedzie innym torem niż ciągnik. W&nbsp;AUTO poprawia to dokładność sekcji na zakrętach.</li>
+        <li><b>Sady i&nbsp;plantacje</b>Z&nbsp;wentylatorem albo z&nbsp;kolumną. Terminal ma też ustawienie dla opryskiwaczy tunelowych. Rysunek maszyny na ekranie dopasowuje się do jej typu. W&nbsp;AUTO jest tryb rzędowy: ostrzejszy nawrót zamyka sekcje, a&nbsp;wyprostowanie w&nbsp;następnym rzędzie je otwiera.</li>
+      </ul>
     </div>
   </div>
 </section>
 
-<section id="zestawy" class="alt">
-  <div class="wrap">
-    <div class="section-head">
-      <div class="eyebrow">Zestawy</div>
-      <h2>Ekran dobrany do tego, jak pracujesz.</h2>
-      <p class="lead">Sterownik i okablowanie są w każdym zestawie takie same. Różni się ekran w kabinie i odbiornik satelitarny.</p>
+<!-- ================= 08 DANE TECHNICZNE ================= -->
+<section class="split" id="dane" aria-labelledby="h-dane">
+  <div class="split__side">
+    <div class="side-in">
+      <p class="lbl"><span class="no">08</span>Dane techniczne</p>
+      <h2 class="h2" id="h-dane"><span class="k">Parametry</span><span class="r">zestawu</span></h2>
+      <p>Parametry samej maszyny&nbsp;– pojemność zbiornika, szerokość belki, zakres ciśnień, wydajność pompy&nbsp;– podaje tabliczka znamionowa opryskiwacza. Terminal nie ma tu własnych wartości.</p>
+      <p>Zmiana liczby sekcji nie wymaga wymiany sterownika ani zmiany wersji programu&nbsp;– wystarczy nowa nastawa, o&nbsp;ile do każdej sekcji na belce jest podłączony jej zawór sekcyjny.</p>
     </div>
-    <div class="kits">
-      <div class="card kit">
-        <h3>Start</h3>
-        <ul>
-          <li>Sterownik JM-SprayBox z okablowaniem maszyny</li>
-          <li>Tablet 8,7″</li>
-          <li>Uchwyt na rurkę kabiny</li>
-          <li>Odbiornik GNSS do prędkości i pierwszych prób</li>
-        </ul>
-        <p class="for">Dla: CORE i FLOW, mniejsze gospodarstwa</p>
-      </div>
-      <div class="card kit" style="border-color:var(--brand)">
-        <h3>Standard</h3>
-        <ul>
-          <li>Sterownik JM-SprayBox z okablowaniem maszyny</li>
-          <li>Tablet 11″, jasny ekran</li>
-          <li>Uchwyt regulowany</li>
-          <li>Odbiornik GNSS RTK, dokładność centymetrowa</li>
-        </ul>
-        <p class="for">Dla: TRACE i AUTO — mapa i automat sekcji</p>
-      </div>
-      <div class="card kit">
-        <h3>Polowy</h3>
-        <ul>
-          <li>Sterownik JM-SprayBox z okablowaniem maszyny</li>
-          <li>Tablet wzmocniony, szczelny IP68</li>
-          <li>Uchwyt RAM Mount</li>
-          <li>Odbiornik GNSS RTK, dokładność centymetrowa</li>
-        </ul>
-        <p class="for">Dla: intensywnej pracy przez wiele sezonów</p>
-      </div>
-    </div>
-    <p class="note">Okablowanie przygotowujemy pod konkretną maszynę — belki od 6 do 24 m, opryskiwacze zawieszane i przyczepiane.</p>
+  </div>
+  <div class="split__main tgl-host">
+    <table class="tech">
+      <caption>Według instrukcji obsługi SprayPilot, wydanie 3, sierpień 2026</caption>
+      <thead><tr><th scope="col">Parametr</th><th scope="col">Wartość</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Zasilanie</th><td>12&nbsp;V z&nbsp;instalacji ciągnika</td></tr>
+        <tr><th scope="row">Liczba sekcji</th><td>od&nbsp;3 do&nbsp;13 (S1–S13), nastawa w&nbsp;terminalu, jednakowa we wszystkich wersjach</td></tr>
+        <tr><th scope="row">Terminal</th><td>aplikacja przeglądarkowa na ekranie dotykowym w&nbsp;kabinie; motyw jasny i&nbsp;ciemny; do pracy nie potrzebuje internetu</td></tr>
+        <tr><th scope="row">Sterownik</th><td><span class="nw">JM-SprayBox,</span> skrzynka montowana na opryskiwaczu; ten sam we wszystkich wersjach</td></tr>
+        <tr><th scope="row">Łączność terminal&nbsp;– sterownik</th><td>przewodowa, szeregowa, 115&nbsp;200&nbsp;bodów; każde polecenie potwierdzane i&nbsp;w&nbsp;razie potrzeby ponawiane; przy utracie łączności stan bezpieczny i&nbsp;zamknięcie zaworów</td></tr>
+        <tr><th scope="row">Wyjścia</th><td>zawór główny, zawory sekcji S1–S13, zawór regulacyjny, lewa i&nbsp;prawa dysza graniczna, mieszadło, oświetlenie robocze belki, oświetlenie drogowe; hydraulika belki z&nbsp;terminala od wersji AUTO</td></tr>
+        <tr><th scope="row">Wejścia</th><td>czujnik ciśnienia, przepływomierz impulsowy, czujnik poziomu w&nbsp;zbiorniku, czujnik prędkości koła, odbiornik GNSS</td></tr>
+        <tr><th scope="row">Kontrola wyjść</th><td>pomiar prądu każdego kanału, wykrywanie przerwy i&nbsp;zwarcia</td></tr>
+        <tr><th scope="row">Zabezpieczenia</th><td>SAFE&nbsp;– wyłączenie wszystkich wyjść (przyciskiem albo samoczynnie przy utracie łączności), tryb transportowy, straż pompy, blokada konfiguracji kodem PIN; od AUTO odblokowanie hydrauliki przed pierwszym ruchem belki i&nbsp;blokada belki podczas jazdy</td></tr>
+        <tr><th scope="row">Źródła prędkości</th><td>odbiornik GNSS, czujnik koła; nastawa ręczna do prób na postoju</td></tr>
+        <tr><th scope="row">Języki</th><td>polski, angielski, hiszpański, niemiecki</td></tr>
+        <tr><th scope="row">Eksport</th><td>od FLOW: ewidencja PDF, CSV, JSON, TXT; od TRACE dodatkowo PDF z&nbsp;mapą, mapa wykonania GeoJSON, KML, paczka pól</td></tr>
+        <tr><th scope="row">Import (od TRACE)</th><td>granica pola i&nbsp;mapy zmiennego dawkowania: GeoJSON, Shapefile (SHP+DBF); paczka pól</td></tr>
+        <tr><th scope="row">Kopia ustawień</th><td>eksport i&nbsp;import pełnej konfiguracji w&nbsp;pliku JSON, w&nbsp;każdej wersji</td></tr>
+        <tr><th scope="row">Parametry maszyny</th><td>wg tabliczki znamionowej maszyny</td></tr>
+      </tbody>
+    </table>
+    <button class="tgl tech__tgl" type="button" aria-expanded="false" data-closed="Pokaż wszystkie parametry" data-open="Zwiń parametry">Pokaż wszystkie parametry</button>
   </div>
 </section>
 
-<section id="dane">
-  <div class="wrap">
-    <div class="section-head">
-      <div class="eyebrow">Dane techniczne</div>
-      <h2>Specyfikacja</h2>
+<!-- ================= 09 INSTRUKCJE ================= -->
+<section class="sec" id="instrukcje" aria-labelledby="h-dok">
+  <div class="wrap docs">
+    <div>
+      <p class="lbl"><span class="no">09</span>Instrukcje</p>
+      <h2 class="h2" id="h-dok"><span class="k">Instrukcje</span><span class="r">obsługi po polsku</span></h2>
+      <p>Do wersji CORE, FLOW, TRACE i&nbsp;AUTO jest osobna instrukcja obsługi po polsku, pisana dla operatora&nbsp;– rolnika. Każda ma kartę szybkiego startu, tabelę alarmów, rozwiązywanie problemów i&nbsp;słowniczek.</p>
+      <p>Obsługę można przećwiczyć na postoju, w&nbsp;trybie symulacji: obraz odpowiada pracy rzeczywistej, ale sterownik nie otwiera zaworów.</p>
+      <p>O&nbsp;instrukcję do swojej wersji zapytaj dealera <span class="nw">JAR-MET</span> albo dział sprzedaży: <a class="nw" href="tel:+48257922525"><b>25&nbsp;792&nbsp;25&nbsp;25</b></a>, wew.&nbsp;1.</p>
     </div>
-    <div class="specs">
-      <dl>
-        <div class="spec"><dt>Zasilanie</dt><dd>12 V z instalacji ciągnika, kontrola napięcia z alarmem</dd></div>
-        <div class="spec"><dt>Sekcje</dt><dd>od 3 do 13 (S1–S13), nastawa w terminalu; dysze graniczne lewa i prawa</dd></div>
-        <div class="spec"><dt>Wyjścia</dt><dd>zawór główny, zawory sekcyjne, zawór regulacyjny, hydraulika belki, oświetlenie robocze i drogowe, mieszadło</dd></div>
-        <div class="spec"><dt>Wejścia</dt><dd>przepływomierz impulsowy, czujnik ciśnienia, czujnik poziomu zbiornika, czujnik prędkości koła, odbiornik GNSS</dd></div>
-        <div class="spec"><dt>Hydraulika belki</dt><dd>podnoszenie, skrzydło lewe, skrzydło prawe, przechył, blokada wahań; dodatkowe kanały pomocnicze</dd></div>
-        <div class="spec"><dt>Instalacja cieczowa</dt><dd>dławiąca (Inline) albo przelewowa (Bypass)</dd></div>
-      </dl>
-      <dl>
-        <div class="spec"><dt>Terminal</dt><dd>aplikacja na ekranie dotykowym; działa bez internetu; motyw jasny i ciemny</dd></div>
-        <div class="spec"><dt>Połączenie</dt><dd>przewodowe, szeregowe; stan bezpieczny po utracie łączności</dd></div>
-        <div class="spec"><dt>Języki</dt><dd>polski, angielski, niemiecki, hiszpański</dd></div>
-        <div class="spec"><dt>Typy maszyn</dt><dd>polowe zawieszane i przyczepiane, samojezdne, sadownicze, wielorzędowe</dd></div>
-        <div class="spec"><dt>Eksport danych</dt><dd>PDF, CSV, GeoJSON, KML; kopia konfiguracji maszyny w pliku JSON</dd></div>
-        <div class="spec"><dt>Producent</dt><dd>JAR-MET, maszyny rolnicze od 1991 roku</dd></div>
-      </dl>
+    <div>
+    <ul class="covers" aria-label="Instrukcje obsługi SprayPilot, wydanie 3, sierpień 2026">
+      <li class="cover"><img src="assets/logo/spraypilot-logo-na-ciemne.svg" width="425" height="76" alt="" loading="lazy"><span class="ln"></span><span class="vb">CORE</span><span class="ti">Instrukcja obsługi</span><span class="su">Sterowanie sekcjami przy stałym ciśnieniu</span><span class="ft"><b><span class="nw">JAR-MET</span></b><span>wyd. 3 · 08.2026</span></span></li>
+      <li class="cover"><img src="assets/logo/spraypilot-logo-na-ciemne.svg" width="425" height="76" alt="" loading="lazy"><span class="ln"></span><span class="vb">FLOW</span><span class="ti">Instrukcja obsługi</span><span class="su">Regulacja dawki l/ha z&nbsp;przepływomierzem</span><span class="ft"><b><span class="nw">JAR-MET</span></b><span>wyd. 3 · 08.2026</span></span></li>
+      <li class="cover"><img src="assets/logo/spraypilot-logo-na-ciemne.svg" width="425" height="76" alt="" loading="lazy"><span class="ln"></span><span class="vb">TRACE</span><span class="ti">Instrukcja obsługi</span><span class="su">GNSS, ślad przejazdów i&nbsp;pokrycie pola</span><span class="ft"><b><span class="nw">JAR-MET</span></b><span>wyd. 3 · 08.2026</span></span></li>
+      <li class="cover"><img src="assets/logo/spraypilot-logo-na-ciemne.svg" width="425" height="76" alt="" loading="lazy"><span class="ln"></span><span class="vb">AUTO</span><span class="ti">Instrukcja obsługi</span><span class="su">Hydraulika belki i&nbsp;sekcje automatyczne</span><span class="ft"><b><span class="nw">JAR-MET</span></b><span>wyd. 3 · 08.2026</span></span></li>
+    </ul>
+    <p class="covers__note">Okładki instrukcji obsługi, wydanie 3, sierpień 2026. Plików PDF nie udostępniamy na stronie.</p>
+    <ul class="doc-links">
+      <li><a href="https://jarmet.pl/wp-content/uploads/2026/03/JAR-MET-Katalog-produktow-PL-skompresowany.pdf"><svg class="ico" aria-hidden="true"><use href="#doc"/></svg><span>Katalog produktów <span class="nw">JAR-MET</span> 2026</span><span class="fmt">PDF</span></a></li>
+      <!-- /en/for-downloading/: adres tymczasowy, polski do potwierdzenia z JAR-MET -->
+      <li><a href="https://jarmet.pl/en/for-downloading/"><svg class="ico" aria-hidden="true"><use href="#www"/></svg><span>Materiały do maszyn <span class="nw">JAR-MET</span> na jarmet.pl</span><span class="fmt">WWW</span></a></li>
+      </ul>
     </div>
   </div>
 </section>
 
-<section id="kontakt" style="padding-top:0">
+<!-- ================= 10 PYTANIA ================= -->
+<section class="split" id="pytania" aria-labelledby="h-faq">
+  <div class="split__side">
+    <div class="side-in">
+      <p class="lbl"><span class="no">10</span>Pytania</p>
+      <h2 class="h2" id="h-faq"><span class="k">Pytania</span><span class="r">i&nbsp;odpowiedzi</span></h2>
+      <p>Odpowiedzi według instrukcji obsługi SprayPilot i&nbsp;informacji <span class="nw">JAR-MET.</span> Nie ma tu Twojego pytania? Zadzwoń.</p>
+      <div class="phonebox"><a href="tel:+48257922525">25&nbsp;792&nbsp;25&nbsp;25</a><span>wew.&nbsp;1&nbsp;– sprzedaż · wew.&nbsp;3&nbsp;– serwis</span></div>
+    </div>
+  </div>
+  <div class="split__main faq">
+    <details open>
+      <summary>Czy muszę się znać na elektronice?</summary>
+      <div class="a"><p>Nie. Instrukcja jest napisana dla operatora&nbsp;– rolnika&nbsp;– i&nbsp;mówi wprost: „Znajomość elektroniki nie jest potrzebna”. Do wersji CORE, FLOW, TRACE i&nbsp;AUTO jest osobna instrukcja obsługi po polsku, z&nbsp;kartą szybkiego startu, tabelą alarmów, rozwiązywaniem problemów i&nbsp;słowniczkiem.</p></div>
+    </details>
+    <details>
+      <summary>Czy w&nbsp;polu potrzebny jest internet?</summary>
+      <div class="a"><p>Nie. Terminal do pracy nie potrzebuje internetu. Sieć jest potrzebna tylko do pobrania pogody do metryki zabiegu&nbsp;– bez zasięgu wpisujesz ją ręcznie.</p></div>
+    </details>
+    <details>
+      <summary>Co się stanie, gdy przewód się zerwie albo terminal straci łączność?</summary>
+      <div class="a"><p>Sterownik <span class="nw">JM-SprayBox</span> sam przechodzi w&nbsp;stan bezpieczny i&nbsp;zamyka zawory, bez udziału operatora. Po odzyskaniu łączności oprysk nie wznawia się samoczynnie&nbsp;– zawór główny trzeba otworzyć świadomie.</p></div>
+    </details>
+    <details>
+      <summary>Czy mogę zacząć od CORE, a&nbsp;później przejść na wyższą wersję?</summary>
+      <div class="a"><p>Tak. Wszystkie wersje działają na tym samym terminalu i&nbsp;tym samym sterowniku <span class="nw">JM-SprayBox.</span> Wyższe wersje mogą jednak wymagać podzespołów na maszynie: do FLOW przepływomierza i&nbsp;zaworu regulacyjnego, do TRACE odbiornika GNSS, a&nbsp;do sterowania belką w&nbsp;AUTO elektrozaworów hydrauliki. Co z&nbsp;tego masz już na maszynie i&nbsp;na jakich warunkach podniesiesz wersję, sprawdzi dealer <span class="nw">JAR-MET.</span></p><p>Wersję zainstalowaną w&nbsp;terminalu odczytasz w&nbsp;zakładce URZĄDZENIE.</p></div>
+    </details>
+    <details>
+      <summary>Czy pracownik może coś przestawić?</summary>
+      <div class="a"><p>Nie, jeśli ustawisz kod PIN właściciela (od&nbsp;4 do&nbsp;8&nbsp;cyfr). Operator może wtedy pryskać, ale bez kodu nie zmieni liczby sekcji, rodzaju dysz ani progów alarmów. Poza tym przy otwartym zaworze głównym nikt nie zmieni konfiguracji.</p></div>
+    </details>
+    <details>
+      <summary>Skąd terminal wie, jak szybko jadę?</summary>
+      <div class="a"><p>Z&nbsp;odbiornika GNSS albo z&nbsp;czujnika koła&nbsp;– w&nbsp;każdej wersji. Gdy podłączone są oba, terminal porównuje wskazania i&nbsp;ostrzega o&nbsp;rozbieżności, na przykład przy poślizgu albo złej kalibracji. Nastawa ręczna służy do prób i&nbsp;nauki na postoju.</p></div>
+    </details>
+    <details>
+      <summary>Do czego potrzebny jest odbiornik GNSS? Czy muszę mieć RTK?</summary>
+      <div class="a"><p>Prędkość z&nbsp;odbiornika GNSS działa w&nbsp;każdej wersji. Od TRACE odbiornik daje też pozycję: mapę, ślad, prowadzenie po pasach i&nbsp;granicę pola. W&nbsp;AUTO odbiornik jest wymagany do automatycznego zamykania sekcji.</p><p>Żadna wersja programu nie wymaga RTK. RTK to poprawki, które zwiększają dokładność pozycji.</p><p>Liczbę satelitów i&nbsp;jakość sygnału widać na górnym pasku w&nbsp;każdej wersji. Od TRACE dochodzi HDOP (im mniejszy, tym pewniejsza pozycja) i&nbsp;rodzaj pozycji: GPS, DGPS albo <span class="nw">RTK-Fix.</span> Jaki odbiornik pasuje do Twojej maszyny, potwierdza dealer <span class="nw">JAR-MET.</span></p></div>
+    </details>
+    <details>
+      <summary>Czy terminal przygotuje ewidencję zabiegów ochrony roślin?</summary>
+      <div class="a"><p>Od wersji FLOW tak. Metryka zabiegu zawiera dane operatora i&nbsp;numer uprawnień, uprawę, agrofaga, do trzech środków z&nbsp;dawkami i&nbsp;numerami zezwoleń oraz pogodę i&nbsp;uwagi. Hektary, litry i&nbsp;czasy dopisują się same. Ewidencję drukujesz do PDF, a&nbsp;od TRACE z&nbsp;mapą pokrycia. Od FLOW terminal liczy też wskaźnik Delta T i&nbsp;ostrzega przy złych warunkach.</p><p>Pamiętaj: terminal nie zna etykiety środka i&nbsp;nie sprawdza jej za Ciebie.</p></div>
+    </details>
+    <details>
+      <summary>Co, gdy coś przestanie działać?</summary>
+      <div class="a"><p>Odezwie się alarm: dzwonek z&nbsp;liczbą niepotwierdzonych pozycji, sygnał dźwiękowy i&nbsp;opis przyczyny po dotknięciu. Od wersji FLOW zakładka DIAGNOSTYKA sprawdza stan maszyny i&nbsp;podpowiada, co zrobić, a&nbsp;test wyjść pokaże przerwę albo zwarcie w&nbsp;obwodzie.</p><p>Serwis <span class="nw">JAR-MET:</span> 25&nbsp;792&nbsp;25&nbsp;25, wew.&nbsp;3.</p></div>
+    </details>
+    <details>
+      <summary>W&nbsp;jakim języku jest terminal?</summary>
+      <div class="a"><p>Po polsku, angielsku, hiszpańsku albo niemiecku. Język wybierasz raz&nbsp;– zmienia się wtedy cały terminal, razem z&nbsp;alarmami i&nbsp;raportami.</p></div>
+    </details>
+    <details>
+      <summary>Ile to kosztuje i&nbsp;jaka jest gwarancja?</summary>
+      <div class="a"><p>Cena zależy od wersji programu i&nbsp;od tego, co trzeba doposażyć na maszynie. Poda ją dział sprzedaży <span class="nw">JAR-MET</span> (25&nbsp;792&nbsp;25&nbsp;25, wew.&nbsp;1) albo dealer <span class="nw">JAR-MET.</span> Warunki gwarancji określa karta gwarancyjna maszyny.</p></div>
+    </details>
+  </div>
+</section>
+
+<!-- ================= 11 KONTAKT ================= -->
+<section class="kontakt" id="kontakt" aria-labelledby="h-kontakt">
+  <svg class="kontakt__wm" aria-hidden="true" focusable="false" viewBox="0 0 79.744 80.935"><use href="#sygnet"/></svg>
   <div class="wrap">
-    <div class="contact">
+    <img class="kontakt__logo" src="assets/logo/jarmet-logo-poziome-biale.svg" width="183" height="32" alt="JAR-MET" loading="lazy">
+    <p class="lbl"><span class="no">11</span>Kontakt</p>
+    <h2 class="h2" id="h-kontakt"><span class="k">Zapytaj o&nbsp;SprayPilot</span><span class="r">w&nbsp;Węgrowie albo u&nbsp;dealera</span></h2>
+    <p class="kontakt__txt">Którą wersję wybrać i&nbsp;co trzeba dołożyć na Twojej maszynie, potwierdza dealer <span class="nw">JAR-MET.</span> Możesz też zadzwonić bezpośrednio do nas.</p>
+    <div class="kgrid">
       <div>
-        <div class="eyebrow">Wycena i dobór</div>
-        <h2>Powiedz, jaką masz maszynę. Dobierzemy wersję i zestaw.</h2>
-        <p>Cena zależy od wersji programu, szerokości belki i wybranego ekranu. Przygotuj model opryskiwacza, liczbę sekcji i szerokość roboczą — resztę ustalimy w rozmowie.</p>
+        <a class="bigtel" href="tel:+48257922525">25&nbsp;792&nbsp;25&nbsp;25</a>
+        <ul class="ext">
+          <li><b>wew.&nbsp;1</b><span>sprzedaż krajowa, marketing, części zamienne</span></li>
+          <li><b>wew.&nbsp;2</b><span>sprzedaż eksportowa</span></li>
+          <li><b>wew.&nbsp;3</b><span>serwis</span></li>
+          <li><b>wew.&nbsp;4</b><span>sekretariat</span></li>
+        </ul>
+        <address class="addr"><b><span class="nw">JAR-MET</span></b><br>ul.&nbsp;Kościuszki 94, <span class="nw">07-100</span>&nbsp;Węgrów<br><a href="mailto:jarmet@jarmet.pl">jarmet@jarmet.pl</a> · <a href="https://www.jarmet.pl/">www.jarmet.pl</a></address>
+        <div class="cta">
+          <a class="btn btn--white" href="https://jarmet.pl/en/complete-dealer-map/"><svg class="ico" aria-hidden="true"><use href="#pin"/></svg><span>Znajdź dealera <span class="nw">JAR-MET</span></span></a>
+          <a class="btn btn--white" href="mailto:jarmet@jarmet.pl?subject=SprayPilot%20%E2%80%93%20zapytanie" id="mail-cta"><svg class="ico" aria-hidden="true"><use href="#mail"/></svg><span>Napisz e-mail</span></a>
+        </div>
       </div>
-      <div class="contact-list">
-        <a href="tel:+48257922525"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span><small>Telefon</small>25 792 25 25 wew. 1</span></a>
-        <a href="mailto:jarmet@jarmet.pl?subject=SprayPilot%20—%20zapytanie"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><small>E-mail</small>jarmet@jarmet.pl</span></a>
-        <a href="https://jarmet.pl" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3"/></svg><span><small>Strona</small>jarmet.pl</span></a>
+      <div class="prep">
+        <h3>Przed rozmową przygotuj</h3>
+        <p>Rozmowa pójdzie szybciej, gdy będziesz wiedzieć:</p>
+        <ol>
+          <li><span>Symbol i&nbsp;rok produkcji maszyny z&nbsp;tabliczki znamionowej (np. P368/7).</span></li>
+          <li><span>Jaki to opryskiwacz: polowy zawieszany, przyczepiany czy sadowniczy&nbsp;– i&nbsp;z&nbsp;której linii.</span></li>
+          <li><span>Ile sekcji ma belka.</span></li>
+          <li><span>Którą wersję wskazał dobór na tej stronie: <span class="pick" id="prep-pick">(dobór nie został jeszcze zrobiony)</span>.</span></li>
+          <li><span>Czy jeden ciągnik pracuje u&nbsp;Ciebie z&nbsp;kilkoma opryskiwaczami.</span></li>
+          <li><span>Masz już SprayPilot? Wersję zainstalowaną w&nbsp;terminalu odczytasz w&nbsp;zakładce URZĄDZENIE&nbsp;– podaj ją przy pytaniu o&nbsp;rozszerzenie.</span></li>
+        </ol>
       </div>
     </div>
   </div>
 </section>
-
 </main>
 
-<footer>
+<!-- ================= STOPKA SERWISU JAR-MET ================= -->
+<footer class="foot">
   <div class="wrap">
-    <span>© JAR-MET · SprayPilot i JM-SprayBox</span>
-    <span>Producent zastrzega prawo do zmian technicznych i zmian programu.</span>
-    <button class="theme-btn" id="themeBtn" type="button">Zmień motyw</button>
+    <div class="fgrid">
+      <div>
+        <img class="foot__logo" src="assets/logo/jarmet-logo-poziome.svg" width="183" height="32" alt="JAR-MET" loading="lazy">
+        <p>Polski producent maszyn rolniczych od&nbsp;1991 roku. Opryskiwacze, rozsiewacze, kosiarki, przetrząsacze i&nbsp;zgrabiarki z&nbsp;Węgrowa.</p>
+        <p class="legal"><span class="nw">JAR-MET</span> Dariusz Sińczuk, Tomasz Sternicki S.K.A.<br>ul.&nbsp;Kościuszki 94, <span class="nw">07-100</span>&nbsp;Węgrów<br>KRS 0000942933 · NIP 8240002184</p>
+      </div>
+      <nav aria-labelledby="f-opr">
+        <h2 id="f-opr">Opryskiwacze</h2>
+        <ul>
+          <li><a href="https://jarmet.pl/katalog-kategoria/opryskiwacze/opryskiwacze-polowe-zawieszane/">Polowe zawieszane</a></li>
+          <li><a href="https://jarmet.pl/katalog-kategoria/opryskiwacze/opryskiwacze-polowe-przyczepiane/">Polowe przyczepiane</a></li>
+          <li><a href="https://jarmet.pl/produkty/opryskiwacze-polowe-przyczepiane-premium/">Przyczepiane PREMIUM</a></li>
+          <li><a href="https://jarmet.pl/katalog/opryskiwacz-sadowniczy/">Sadownicze</a></li>
+          <li><a href="https://jarmet.pl/produkty/zbiornik-czolowy/">Zbiornik czołowy 1200&nbsp;l</a></li>
+          <li><a href="#h1">System sterowania SprayPilot</a></li>
+        </ul>
+      </nav>
+      <!-- /en/ (mapa dealerów, serwis, do pobrania): adresy tymczasowe, polskie do potwierdzenia z JAR-MET -->
+      <nav aria-labelledby="f-firma">
+        <h2 id="f-firma"><span class="nw">JAR-MET</span></h2>
+        <ul>
+          <li><a href="https://jarmet.pl/o-firmie/">O&nbsp;firmie</a></li>
+          <li><a href="https://jarmet.pl/en/complete-dealer-map/">Mapa dealerów</a></li>
+          <li><a href="https://jarmet.pl/en/service/">Serwis i&nbsp;części</a></li>
+          <li><a href="https://jarmet.pl/en/for-downloading/">Do pobrania</a></li>
+          <li><a href="https://jarmet.pl/multimedia-pl/">Multimedia</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Kontakt</h2>
+        <ul>
+          <li><a href="tel:+48257922525">+48 25&nbsp;792&nbsp;25&nbsp;25</a></li>
+          <li><a href="mailto:jarmet@jarmet.pl">jarmet@jarmet.pl</a></li>
+          <li><a href="https://www.facebook.com/JarMetPoland/">Facebook</a></li>
+          <li><a href="https://www.instagram.com/jarmet.pl/">Instagram</a></li>
+        </ul>
+        <img class="foot__sp" src="assets/logo/spraypilot-logo-na-ciemne.svg" width="425" height="76" alt="SprayPilot – Sprayer Control" loading="lazy">
+      </div>
+    </div>
+    <div class="foot__bar"><span>© 2026 <span class="nw">JAR-MET</span> · Węgrów</span><span>Opis SprayPilot według instrukcji obsługi CORE, FLOW, TRACE i&nbsp;AUTO, wydanie 3, sierpień 2026. Warunki gwarancji określa karta gwarancyjna maszyny.</span></div>
   </div>
 </footer>
 
 <script>
+/* Dobór wersji */
 (function(){
-  var root=document.documentElement, btn=document.getElementById('themeBtn');
-  try{var t=localStorage.getItem('sp-theme'); if(t) root.setAttribute('data-theme',t);}catch(e){}
-  btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-    var next=cur==='dark'?'light':'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('sp-theme',next);}catch(e){}
+  var V = [
+    {n:'CORE', sub:'Sterowanie sekcjami przy stałym ciśnieniu',
+     txt:'W\u00a0wersji CORE sterujesz sekcjami i\u00a0zaworem głównym, a\u00a0dawkę utrzymujesz sam\u00a0– dobierasz dyszę i\u00a0ciśnienie do prędkości, którą zamierzasz jechać.'},
+    {n:'FLOW', sub:'Regulacja dawki l/ha z przepływomierzem',
+     txt:'W\u00a0wersji FLOW terminal sam utrzymuje zadaną dawkę w\u00a0litrach na hektar\u00a0– zwolnisz albo przyspieszysz, a\u00a0on przymyka albo otwiera zawór regulacyjny.'},
+    {n:'TRACE', sub:'GNSS, ślad przejazdów i pokrycie pola',
+     txt:'W\u00a0wersji TRACE dochodzi mapa pola\u00a0– widzisz na ekranie, co już jest opryskane, jedziesz według linii prowadzenia i\u00a0masz zapisaną granicę pola.'},
+    {n:'AUTO', sub:'Hydraulika belki i sekcje automatyczne',
+     txt:'W\u00a0wersji AUTO terminal sam zamyka sekcje nad miejscem, które już zostało opryskane, i\u00a0pozwala sterować hydrauliką belki z\u00a0ekranu.'},
+    {n:'OEM', sub:'Wersja pełna z profilami maszyn',
+     txt:'W\u00a0wersji OEM masz wszystko z\u00a0AUTO, a\u00a0do tego profile maszyn: komplet nastaw zapisujesz pod nazwą i\u00a0przełączasz jednym dotknięciem, gdy ten sam ciągnik obsługuje kilka opryskiwaczy.'}
+  ];
+  var form = document.getElementById('quiz');
+  if(!form) return;
+  var qs = form.querySelectorAll('.q');
+  var $ = function(id){return document.getElementById(id);};
+  function li(t){var e=document.createElement('li');e.textContent=t;return e;}
+  function render(){
+    var lvl=0, why=[], need=[], answered=0;
+    qs.forEach(function(q){
+      var c=q.querySelector('input:checked');
+      q.classList.toggle('is-yes', !!(c && c.value==='tak'));
+      if(!c) return;
+      answered++;
+      if(c.value==='tak'){
+        lvl=Math.max(lvl, +q.dataset.lvl); why.push(q.dataset.why);
+        if(q.dataset.need && need.indexOf(q.dataset.need)<0) need.push(q.dataset.need);
+      }
+    });
+    var v=V[lvl], name=$('res-name'), pick=$('prep-pick');
+    $('res-count').textContent='Odpowiedzi: '+answered+' z '+qs.length;
+    var wl=$('res-why'), nl=$('res-need');
+    wl.innerHTML=''; nl.innerHTML='';
+    if(answered===0){
+      name.textContent='Brak wyniku'; name.classList.add('is-empty');
+      $('res-sub').textContent='Odpowiedz na pytania';
+      $('res-txt').textContent='Wynik pojawi się po pierwszej odpowiedzi. Jeśli wszędzie odpowiesz „nie”, wystarczy CORE: sterujesz sekcjami i\u00a0zaworem głównym z\u00a0kabiny, a\u00a0dawkę utrzymujesz sam.';
+      $('res-why-box').hidden=true; $('res-need-box').hidden=true;
+      $('res-cta').textContent='Zapytaj o SprayPilot';
+      $('res-mini-v').textContent='—'; $('res-mini-s').textContent='odpowiedz na pytania';
+      pick.textContent='(dobór nie został jeszcze zrobiony)'; pick.classList.add('is-empty');
+    } else {
+      name.textContent=v.n; name.classList.remove('is-empty');
+      $('res-sub').textContent=v.sub;
+      $('res-txt').textContent=v.txt;
+      why.forEach(function(w){wl.appendChild(li(w));});
+      $('res-why-box').hidden = why.length===0;
+      need.forEach(function(n){nl.appendChild(li(n));});
+      $('res-need-box').hidden = need.length===0;
+      $('res-cta').textContent='Zapytaj o wersję '+v.n;
+      $('res-mini-v').textContent=v.n; $('res-mini-s').textContent='szczegóły ↓';
+      pick.textContent=v.n; pick.classList.remove('is-empty');
+    }
+    document.querySelectorAll('.st').forEach(function(s){
+      s.classList.toggle('is-pick', answered>0 && s.dataset.v===v.n);
+    });
+    var m=$('mail-cta');
+    if(m){ m.href='mailto:jarmet@jarmet.pl?subject='+encodeURIComponent('SprayPilot – zapytanie'+(answered?' (wersja '+v.n+')':'')); }
+  }
+  form.addEventListener('change', render);
+  form.addEventListener('reset', function(){ setTimeout(render,0); });
+  render();
+})();
+
+/* Zwijane szczegóły na telefonie (kroki, wersje, dane techniczne) */
+(function(){
+  document.querySelectorAll('.tgl').forEach(function(b){
+    b.addEventListener('click', function(){
+      var h=b.closest('.tgl-host'), open=!h.classList.contains('is-open');
+      h.classList.toggle('is-open', open);
+      b.setAttribute('aria-expanded', open?'true':'false');
+      b.textContent = open ? b.dataset.open : b.dataset.closed;
+    });
   });
+})();
+
+/* Pasek sekcji: podświetlenie bieżącej sekcji */
+(function(){
+  var links=[].slice.call(document.querySelectorAll('.subnav li a'));
+  if(!links.length) return;
+  var map={}, secs=[];
+  links.forEach(function(a){var id=a.getAttribute('href').slice(1), s=document.getElementById(id); if(s){map[id]=a; secs.push(s);}});
+  var ul=links[0].closest('ul');
+  var cur, tick=false;
+  function set(id){
+    if(id===cur) return; cur=id;
+    links.forEach(function(a){a.classList.remove('on');a.removeAttribute('aria-current');});
+    var a=id && map[id];
+    if(!a){
+      if(ul && secs.length && secs[0].getBoundingClientRect().top>0) ul.scrollTo({left:0,behavior:'smooth'});
+      return;
+    }
+    a.classList.add('on'); a.setAttribute('aria-current','true');
+    if(ul && ul.scrollWidth>ul.clientWidth){ ul.scrollTo({left:Math.max(0,a.offsetLeft-ul.offsetLeft-24),behavior:'smooth'}); }
+  }
+  function check(){
+    tick=false;
+    var line=Math.min(window.innerHeight*0.3,240), best=null;
+    secs.forEach(function(s){ var r=s.getBoundingClientRect(); if(r.top<=line && r.bottom>line) best=s.id; });
+    if(!best && secs.length && window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4) best=secs[secs.length-1].id;
+    set(best);
+  }
+  var nav=ul && ul.closest('.subnav');
+  function ovf(){ if(nav) nav.classList.toggle('is-ovf', ul.scrollWidth>ul.clientWidth+1); }
+  window.addEventListener('scroll', function(){ if(!tick){tick=true; requestAnimationFrame(check);} }, {passive:true});
+  window.addEventListener('resize', function(){ ovf(); check(); });
+  ovf(); check();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(ovf);
+})();
+
+/* Menu mobilne: zamknij po wyborze */
+(function(){
+  var d=document.querySelector('.mnav'); if(!d) return;
+  d.addEventListener('click', function(e){ if(e.target.closest('a')) d.removeAttribute('open'); });
+  document.addEventListener('click', function(e){ if(d.open && !d.contains(e.target)) d.removeAttribute('open'); });
 })();
 </script>
 </body>
